@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="600" viewBox="0 0 800 600">
+  <defs>
+    <linearGradient id="grad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#0d1f22;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#1a3a40;stop-opacity:1" />
+    </linearGradient>
+  </defs>
+  <rect width="800" height="600" fill="url(#grad)"/>
+  <circle cx="400" cy="250" r="80" fill="#4fd1c5" opacity="0.3"/>
+  <text x="400" y="350" font-family="Georgia, serif" font-size="32" fill="#4fd1c5" text-anchor="middle">नृत्य</text>
+  <text x="400" y="400" font-family="Arial, sans-serif" font-size="18" fill="#ffffff" opacity="0.6" text-anchor="middle">Add your dance photo here</text>
+</svg>
+
