@@ -13,19 +13,19 @@ import {
   Award,
 } from "lucide-react";
 
-// Hero gradient themes for slideshow effect
-const heroThemes = [
+// Hero slideshow images
+const heroSlides = [
   {
-    primary: "bg-gradient-to-br from-primary-400/20 via-cyan-500/10 to-teal-600/20",
-    glow: "bg-primary-400/25",
+    image: "/images/hero/hero-1.jpg",
+    alt: "Nritya Hop Dance Studio",
   },
   {
-    primary: "bg-gradient-to-br from-amber-500/15 via-orange-500/10 to-rose-500/15",
-    glow: "bg-amber-400/20",
+    image: "/images/hero/hero-2.jpg",
+    alt: "Bollywood Dance Performance",
   },
   {
-    primary: "bg-gradient-to-br from-purple-500/15 via-pink-500/10 to-rose-500/15",
-    glow: "bg-purple-400/20",
+    image: "/images/hero/hero-3.jpg",
+    alt: "Classical Dance",
   },
 ];
 
@@ -112,13 +112,13 @@ const features = [
 ];
 
 export default function HomePage() {
-  const [currentTheme, setCurrentTheme] = useState(0);
+  const [currentSlide, setCurrentSlide] = useState(0);
 
-  // Auto-advance theme every 6 seconds for subtle color shift
+  // Auto-advance slideshow every 5 seconds
   useEffect(() => {
     const interval = setInterval(() => {
-      setCurrentTheme((prev) => (prev + 1) % heroThemes.length);
-    }, 6000);
+      setCurrentSlide((prev) => (prev + 1) % heroSlides.length);
+    }, 5000);
     return () => clearInterval(interval);
   }, []);
 
@@ -126,49 +126,47 @@ export default function HomePage() {
     <>
       {/* Hero Section */}
       <section className="relative min-h-screen flex items-center overflow-hidden">
-        {/* Animated gradient background */}
-        <div className="absolute inset-0 z-0 bg-background">
-          {/* Base dark gradient */}
-          <div className="absolute inset-0 bg-gradient-to-br from-background via-background-light to-background" />
-          
-          {/* Animated color overlay */}
+        {/* Slideshow Background */}
+        <div className="absolute inset-0 z-0">
           <AnimatePresence mode="wait">
             <motion.div
-              key={currentTheme}
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
+              key={currentSlide}
+              initial={{ opacity: 0, scale: 1.1 }}
+              animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0 }}
-              transition={{ duration: 2, ease: "easeInOut" }}
-              className={`absolute inset-0 ${heroThemes[currentTheme].primary}`}
-            />
+              transition={{ duration: 1.5, ease: "easeInOut" }}
+              className="absolute inset-0"
+            >
+              <Image
+                src={heroSlides[currentSlide].image}
+                alt={heroSlides[currentSlide].alt}
+                fill
+                className="object-cover object-center"
+                priority
+                sizes="100vw"
+              />
+            </motion.div>
           </AnimatePresence>
           
-          {/* Floating glow orbs */}
-          <motion.div 
-            className={`absolute right-1/4 top-1/3 w-[600px] h-[600px] ${heroThemes[currentTheme].glow} rounded-full blur-[150px]`}
-            animate={{ 
-              x: [0, 50, 0],
-              y: [0, -30, 0],
-            }}
-            transition={{ duration: 10, repeat: Infinity, ease: "easeInOut" }}
-          />
-          <motion.div 
-            className="absolute left-1/4 bottom-1/4 w-[400px] h-[400px] bg-primary-400/10 rounded-full blur-[120px]"
-            animate={{ 
-              x: [0, -30, 0],
-              y: [0, 40, 0],
-            }}
-            transition={{ duration: 8, repeat: Infinity, ease: "easeInOut" }}
-          />
-          
-          {/* Subtle grid pattern overlay */}
-          <div className="absolute inset-0 opacity-[0.02]" 
-            style={{
-              backgroundImage: `linear-gradient(rgba(255,255,255,0.1) 1px, transparent 1px),
-                               linear-gradient(90deg, rgba(255,255,255,0.1) 1px, transparent 1px)`,
-              backgroundSize: '50px 50px'
-            }}
-          />
+          {/* Dark overlay for text readability */}
+          <div className="absolute inset-0 bg-gradient-to-r from-background/95 via-background/70 to-background/40" />
+          <div className="absolute inset-0 bg-gradient-to-t from-background via-transparent to-background/50" />
+        </div>
+        
+        {/* Slide indicators - positioned at very bottom */}
+        <div className="absolute bottom-6 left-6 md:left-10 lg:left-16 xl:left-20 z-30 flex gap-2">
+          {heroSlides.map((_, index) => (
+            <button
+              key={index}
+              onClick={() => setCurrentSlide(index)}
+              className={`w-10 h-1.5 rounded-full transition-all duration-300 ${
+                index === currentSlide 
+                  ? "bg-primary-400" 
+                  : "bg-white/30 hover:bg-white/50"
+              }`}
+              aria-label={`Go to slide ${index + 1}`}
+            />
+          ))}
         </div>
 
         {/* Content - Left aligned, matching navbar padding */}
@@ -233,9 +231,9 @@ export default function HomePage() {
           initial={{ opacity: 0, y: 40 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5, delay: 0.5 }}
-          className="absolute bottom-0 left-0 right-0 z-20"
+          className="absolute bottom-16 left-0 right-0 z-20"
         >
-          <div className="px-6 md:px-10 lg:px-16 xl:px-20 pb-20">
+          <div className="px-6 md:px-10 lg:px-16 xl:px-20">
             <div className="flex flex-wrap gap-12 md:gap-20">
               {stats.map((stat, index) => (
                 <div key={index} className="text-left">
@@ -249,7 +247,7 @@ export default function HomePage() {
           </div>
 
           {/* Scroll indicator - centered, blinking mouse icon */}
-          <div className="absolute bottom-4 left-1/2 -translate-x-1/2">
+          <div className="absolute -bottom-12 left-1/2 -translate-x-1/2">
             <motion.div 
               className="flex flex-col items-center gap-2"
               animate={{ opacity: [0.5, 1, 0.5] }}

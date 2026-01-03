@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { Menu, X, Phone, LogIn, User } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -47,9 +48,13 @@ export default function Navbar() {
         <div className="flex items-center justify-between h-20">
           {/* Logo */}
           <Link href="/" className="flex items-center gap-3 shrink-0">
-            <div className="w-10 h-10 rounded-full bg-primary-400 flex items-center justify-center">
-              <span className="text-background font-bold text-lg">न</span>
-            </div>
+            <Image
+              src="/images/logo.png"
+              alt="Nritya Hop Logo"
+              width={50}
+              height={50}
+              className="rounded-full"
+            />
             <div className="flex flex-col">
               <span className="text-lg font-serif leading-tight">
                 <span className="text-white">Nritya</span>{" "}

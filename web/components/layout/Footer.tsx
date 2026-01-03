@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Image from "next/image";
 import { Phone, Mail, MapPin, MessageCircle } from "lucide-react";
 
 const quickLinks = [
@@ -26,9 +27,13 @@ export default function Footer() {
           {/* Brand */}
           <div className="space-y-5">
             <Link href="/" className="flex items-center gap-3">
-              <div className="w-11 h-11 rounded-full bg-primary-400 flex items-center justify-center">
-                <span className="text-background font-bold text-xl">न</span>
-              </div>
+              <Image
+                src="/images/logo.png"
+                alt="Nritya Hop Logo"
+                width={50}
+                height={50}
+                className="rounded-full"
+              />
               <div className="flex flex-col">
                 <span className="text-xl font-serif">
                   <span className="text-white">Nritya</span>{" "}
