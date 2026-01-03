@@ -4,7 +4,8 @@ import { useState } from "react";
 import { motion } from "framer-motion";
 import Link from "next/link";
 import Image from "next/image";
-import { Eye, EyeOff, Mail, Lock, ArrowRight, Sparkles } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { Eye, EyeOff, Mail, Lock, ArrowRight, Sparkles, AlertCircle } from "lucide-react";
 
 type UserRole = "student" | "instructor" | "admin";
 
@@ -30,9 +31,11 @@ const roleConfig = {
 };
 
 export default function LoginPage() {
+  const router = useRouter();
   const [selectedRole, setSelectedRole] = useState<UserRole>("student");
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState("");
   const [formData, setFormData] = useState({
     email: "",
     password: "",
@@ -42,18 +45,44 @@ export default function LoginPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
+    setError("");
 
-    // Simulate login
-    await new Promise((resolve) => setTimeout(resolve, 1500));
+    try {
+      const response = await fetch("http://localhost:5000/api/auth/login", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          email: formData.email,
+          password: formData.password,
+        }),
+      });
 
-    // Redirect based on role
-    const redirectMap = {
-      student: "/student-portal",
-      instructor: "/instructor-portal",
-      admin: "/admin",
-    };
+      const data = await response.json();
 
-    window.location.href = redirectMap[selectedRole];
+      if (!response.ok) {
+        throw new Error(data.message || "Login failed");
+      }
+
+      // Store token and user data
+      localStorage.setItem("token", data.token);
+      localStorage.setItem("user", JSON.stringify(data.user));
+
+      // Redirect based on role from server
+      const role = data.user.role.toLowerCase();
+      const redirectMap: Record<string, string> = {
+        student: "/student-portal",
+        instructor: "/instructor-portal",
+        admin: "/admin",
+      };
+
+      router.push(redirectMap[role] || "/");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Login failed. Please try again.");
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (
@@ -239,6 +268,14 @@ export default function LoginPage() {
               </Link>
             </div>
 
+            {/* Error Message */}
+            {error && (
+              <div className="flex items-center gap-2 p-3 bg-red-500/10 border border-red-500/30 rounded-lg text-red-400 text-sm">
+                <AlertCircle size={16} />
+                {error}
+              </div>
+            )}
+
             {/* Submit Button */}
             <button
               type="submit"
@@ -247,7 +284,7 @@ export default function LoginPage() {
             >
               {isLoading ? (
                 <>
-                  <svg className="animate-spin w-5 h-5\" fill="none" viewBox="0 0 24 24">
+                  <svg className="animate-spin w-5 h-5" fill="none" viewBox="0 0 24 24">
                     <circle
                       className="opacity-25"
                       cx="12"
@@ -320,6 +357,16 @@ export default function LoginPage() {
               Sign up
             </Link>
           </p>
+
+          {/* Test Credentials */}
+          <div className="mt-6 p-4 bg-primary-400/10 border border-primary-400/20 rounded-xl text-sm">
+            <p className="text-primary-400 font-medium mb-2">Test Credentials:</p>
+            <div className="text-white/60 space-y-1">
+              <p>Admin: admin@nrityahop.com / admin123</p>
+              <p>Instructor: rupesh@nrityahop.com / instructor123</p>
+              <p>Student: priya@example.com / student123</p>
+            </div>
+          </div>
 
           {/* Back to Home */}
           <Link

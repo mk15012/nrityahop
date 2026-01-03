@@ -1,0 +1,432 @@
+// Prisma Schema for NrityaHop Dance Studio
+// Database: SQLite (for development) / PostgreSQL (for production)
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+// ============================================
+// USER & AUTHENTICATION
+// ============================================
+
+model User {
+  id            String     @id @default(cuid())
+  email         String     @unique
+  password      String
+  role          String     @default("STUDENT") // ADMIN, INSTRUCTOR, STUDENT, STAFF
+  status        String     @default("ACTIVE")  // ACTIVE, INACTIVE, SUSPENDED
+  
+  // Profile
+  firstName     String
+  lastName      String
+  phone         String?
+  dateOfBirth   DateTime?
+  gender        String?
+  address       String?
+  city          String?
+  profileImage  String?
+  
+  // Timestamps
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
+  lastLoginAt   DateTime?
+  
+  // Relations
+  student       Student?
+  instructor    Instructor?
+  attendanceMarkedBy Attendance[] @relation("MarkedBy")
+  payments      Payment[]
+  notifications Notification[]
+  
+  @@index([email])
+  @@index([role])
+}
+
+// ============================================
+// STUDENT
+// ============================================
+
+model Student {
+  id              String   @id @default(cuid())
+  userId          String   @unique
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  // Guardian Info (for kids)
+  guardianName    String?
+  guardianPhone   String?
+  guardianEmail   String?
+  guardianRelation String?
+  
+  // Emergency Contact
+  emergencyContact      String?
+  emergencyContactPhone String?
+  
+  // Medical Info
+  medicalConditions String?
+  allergies         String?
+  
+  // Enrollment Info
+  enrollmentDate  DateTime @default(now())
+  referredBy      String?
+  
+  // Relations
+  enrollments     Enrollment[]
+  attendance      Attendance[]
+  subscriptions   Subscription[]
+  
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  
+  @@index([userId])
+}
+
+// ============================================
+// INSTRUCTOR
+// ============================================
+
+model Instructor {
+  id              String   @id @default(cuid())
+  userId          String   @unique
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  // Professional Info
+  bio             String?
+  experience      Int?     // Years of experience
+  qualifications  String?
+  specializations String?  // JSON string: ["Kathak", "Bollywood"]
+  
+  // Work Info
+  joiningDate     DateTime @default(now())
+  salary          Float?
+  
+  // Relations
+  batches         Batch[]
+  
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  
+  @@index([userId])
+}
+
+// ============================================
+// DANCE STYLES & CLASSES
+// ============================================
+
+model DanceStyle {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  slug        String   @unique
+  category    String   // CLASSICAL, FILMI, FITNESS, URBAN, KIDS, FUSION
+  description String?
+  image       String?
+  isActive    Boolean  @default(true)
+  
+  // Relations
+  classes     Class[]
+  
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  @@index([slug])
+}
+
+model Class {
+  id            String     @id @default(cuid())
+  name          String
+  danceStyleId  String
+  danceStyle    DanceStyle @relation(fields: [danceStyleId], references: [id])
+  
+  description   String?
+  level         String     // Beginner, Intermediate, Advanced, All Levels
+  ageGroup      String     // e.g., "4-8", "8-12", "12+", "Adults"
+  duration      Int        // Duration in minutes
+  
+  isActive      Boolean    @default(true)
+  
+  // Relations
+  batches       Batch[]
+  
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
+  
+  @@index([danceStyleId])
+}
+
+// ============================================
+// BATCHES & SCHEDULING
+// ============================================
+
+model Batch {
+  id            String      @id @default(cuid())
+  name          String      // e.g., "Kathak - Morning Batch"
+  classId       String
+  class         Class       @relation(fields: [classId], references: [id])
+  instructorId  String
+  instructor    Instructor  @relation(fields: [instructorId], references: [id])
+  
+  // Schedule - JSON string: ["MONDAY", "WEDNESDAY"]
+  days          String      
+  startTime     String      // e.g., "09:00"
+  endTime       String      // e.g., "10:00"
+  
+  // Capacity
+  maxStudents   Int         @default(15)
+  
+  // Fees
+  monthlyFee    Float
+  
+  // Status
+  isActive      Boolean     @default(true)
+  startDate     DateTime?
+  endDate       DateTime?
+  
+  // Relations
+  enrollments   Enrollment[]
+  attendance    Attendance[]
+  
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+  
+  @@index([classId])
+  @@index([instructorId])
+}
+
+// ============================================
+// ENROLLMENTS
+// ============================================
+
+model Enrollment {
+  id          String   @id @default(cuid())
+  studentId   String
+  student     Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  batchId     String
+  batch       Batch    @relation(fields: [batchId], references: [id])
+  
+  status      String   @default("ACTIVE") // ACTIVE, PAUSED, CANCELLED, COMPLETED
+  startDate   DateTime @default(now())
+  endDate     DateTime?
+  
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  @@unique([studentId, batchId])
+  @@index([studentId])
+  @@index([batchId])
+}
+
+// ============================================
+// ATTENDANCE
+// ============================================
+
+model Attendance {
+  id          String   @id @default(cuid())
+  studentId   String
+  student     Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  batchId     String
+  batch       Batch    @relation(fields: [batchId], references: [id])
+  
+  date        DateTime         
+  status      String   @default("PRESENT") // PRESENT, ABSENT, LATE, EXCUSED
+  
+  // Who marked it
+  markedById  String?
+  markedBy    User?    @relation("MarkedBy", fields: [markedById], references: [id])
+  markedAt    DateTime @default(now())
+  
+  notes       String?
+  
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  @@unique([studentId, batchId, date])
+  @@index([studentId])
+  @@index([batchId])
+  @@index([date])
+}
+
+// ============================================
+// SUBSCRIPTIONS & PAYMENTS
+// ============================================
+
+model Subscription {
+  id          String   @id @default(cuid())
+  studentId   String
+  student     Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  
+  type        String   // MONTHLY, QUARTERLY, HALF_YEARLY, YEARLY
+  status      String   @default("ACTIVE") // ACTIVE, EXPIRED, CANCELLED
+  
+  startDate   DateTime
+  endDate     DateTime
+  
+  amount      Float
+  
+  // Relations
+  payments    Payment[]
+  
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  @@index([studentId])
+  @@index([status])
+}
+
+model Payment {
+  id              String        @id @default(cuid())
+  userId          String
+  user            User          @relation(fields: [userId], references: [id])
+  subscriptionId  String?
+  subscription    Subscription? @relation(fields: [subscriptionId], references: [id])
+  
+  amount          Float
+  status          String        @default("PENDING") // PENDING, COMPLETED, FAILED, REFUNDED
+  method          String?       // CASH, UPI, CARD, NET_BANKING, RAZORPAY
+  
+  // Razorpay
+  razorpayOrderId   String?
+  razorpayPaymentId String?
+  razorpaySignature String?
+  
+  // Invoice
+  invoiceNumber   String?       @unique
+  description     String?
+  
+  paidAt          DateTime?
+  
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+  
+  @@index([userId])
+  @@index([subscriptionId])
+  @@index([status])
+}
+
+// ============================================
+// STUDIO BOOKINGS
+// ============================================
+
+model Booking {
+  id            String   @id @default(cuid())
+  
+  type          String   // STUDIO_RENTAL, WEDDING_CHOREOGRAPHY, SANGEET, etc.
+  status        String   @default("PENDING") // PENDING, CONFIRMED, CANCELLED, COMPLETED
+  
+  // Customer Info
+  customerName  String
+  customerEmail String
+  customerPhone String
+  
+  // Event Details
+  eventDate     DateTime
+  startTime     String
+  endTime       String
+  duration      Int      // Hours
+  
+  // For choreography
+  eventType     String?  // Wedding, Sangeet, etc.
+  numberOfPeople Int?
+  songDetails   String?
+  
+  // Pricing
+  amount        Float
+  advancePaid   Float?
+  
+  notes         String?
+  
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  
+  @@index([type])
+  @@index([status])
+  @@index([eventDate])
+}
+
+// ============================================
+// CONTACT & INQUIRIES
+// ============================================
+
+model Inquiry {
+  id          String   @id @default(cuid())
+  
+  name        String
+  email       String
+  phone       String?
+  subject     String?
+  message     String
+  
+  status      String   @default("NEW") // NEW, CONTACTED, CONVERTED, CLOSED
+  
+  // For trial class requests
+  interestedIn  String? // Dance style
+  preferredTime String?
+  
+  notes       String?  // Admin notes
+  
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  @@index([status])
+  @@index([createdAt])
+}
+
+// ============================================
+// NOTIFICATIONS
+// ============================================
+
+model Notification {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  type        String   // PAYMENT_DUE, PAYMENT_RECEIVED, CLASS_CANCELLED, etc.
+  title       String
+  message     String
+  
+  isRead      Boolean  @default(false)
+  readAt      DateTime?
+  
+  createdAt   DateTime @default(now())
+  
+  @@index([userId])
+  @@index([isRead])
+}
+
+// ============================================
+// GALLERY
+// ============================================
+
+model GalleryImage {
+  id          String   @id @default(cuid())
+  
+  title       String?
+  description String?
+  imageUrl    String
+  category    String   // Classical, Bollywood, Events, etc.
+  
+  isActive    Boolean  @default(true)
+  order       Int      @default(0)
+  
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  @@index([category])
+}
+
+// ============================================
+// SETTINGS
+// ============================================
+
+model Setting {
+  id          String   @id @default(cuid())
+  key         String   @unique
+  value       String
+  description String?
+  
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
