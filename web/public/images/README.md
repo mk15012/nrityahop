@@ -37,3 +37,4 @@ Please add the following images to their respective folders:
 - Optimize images for web (compress without losing quality)
 - Ensure images are properly licensed or owned by NrityaHop
 
+

@@ -4,6 +4,7 @@ import prisma from "../utils/prisma";
 import { hashPassword, comparePassword } from "../utils/password";
 import { generateToken } from "../utils/jwt";
 import { authenticate } from "../middleware/auth";
+import { sendEmail } from "../utils/email";
 
 const router = Router();
 
@@ -72,8 +73,13 @@ router.post(
       const token = generateToken({
         userId: user.id,
         email: user.email,
-        role: user.role,
+        role: user.role as "ADMIN" | "INSTRUCTOR" | "STUDENT" | "STAFF",
       });
+
+      // Send welcome email (async, don't wait)
+      sendEmail(user.email, "welcome", user.firstName).catch((err) =>
+        console.error("Failed to send welcome email:", err)
+      );
 
       res.status(201).json({
         message: "Registration successful",
@@ -137,7 +143,7 @@ router.post(
       const token = generateToken({
         userId: user.id,
         email: user.email,
-        role: user.role,
+        role: user.role as "ADMIN" | "INSTRUCTOR" | "STUDENT" | "STAFF",
       });
 
       res.json({
@@ -173,11 +179,16 @@ router.get("/me", authenticate, async (req: Request, res: Response) => {
         firstName: true,
         lastName: true,
         phone: true,
+        address: true,
+        dateOfBirth: true,
         role: true,
         profileImage: true,
         createdAt: true,
         student: {
-          include: {
+          select: {
+            id: true,
+            emergencyContact: true,
+            emergencyContactPhone: true,
             enrollments: {
               include: {
                 batch: {
@@ -207,6 +218,76 @@ router.get("/me", authenticate, async (req: Request, res: Response) => {
     res.status(500).json({ error: "Failed to get user" });
   }
 });
+
+// ============================================
+// UPDATE PROFILE
+// ============================================
+
+router.put(
+  "/profile",
+  authenticate,
+  [
+    body("firstName").optional().trim().notEmpty(),
+    body("lastName").optional().trim().notEmpty(),
+    body("phone").optional().trim(),
+    body("address").optional().trim(),
+    body("dateOfBirth").optional().trim(),
+    body("emergencyContact").optional().trim(),
+    body("emergencyPhone").optional().trim(),
+  ],
+  async (req: Request, res: Response) => {
+    try {
+      const errors = validationResult(req);
+      if (!errors.isEmpty()) {
+        return res.status(400).json({ errors: errors.array() });
+      }
+
+      const { firstName, lastName, phone, address, dateOfBirth, emergencyContact, emergencyPhone } = req.body;
+
+      // Update user
+      const updatedUser = await prisma.user.update({
+        where: { id: req.user!.id },
+        data: {
+          ...(firstName && { firstName }),
+          ...(lastName && { lastName }),
+          ...(phone && { phone }),
+          ...(address && { address }),
+          ...(dateOfBirth && { dateOfBirth: new Date(dateOfBirth) }),
+        },
+        select: {
+          id: true,
+          email: true,
+          firstName: true,
+          lastName: true,
+          phone: true,
+          address: true,
+          dateOfBirth: true,
+          role: true,
+          profileImage: true,
+        },
+      });
+
+      // If student, update student profile with emergency contact
+      if (req.user!.role === "STUDENT") {
+        await prisma.student.updateMany({
+          where: { userId: req.user!.id },
+          data: {
+            ...(emergencyContact && { emergencyContact }),
+            ...(emergencyPhone && { emergencyContactPhone: emergencyPhone }),
+          },
+        });
+      }
+
+      res.json({ 
+        message: "Profile updated successfully",
+        user: updatedUser 
+      });
+    } catch (error) {
+      console.error("Update profile error:", error);
+      res.status(500).json({ error: "Failed to update profile" });
+    }
+  }
+);
 
 // ============================================
 // UPDATE PASSWORD

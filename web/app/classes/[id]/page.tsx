@@ -206,6 +206,52 @@ const classesData: Record<string, {
     ],
     categoryColor: "bg-cyan-500/20 text-cyan-300",
   },
+  bollyhop: {
+    id: "bollyhop",
+    title: "BollyHop",
+    category: "Fusion",
+    ageGroup: "Teens & Adults",
+    description:
+      "The ultimate fusion of Bollywood moves with Hip-Hop swag!",
+    fullDescription:
+      "BollyHop is an exciting fusion dance style that combines the expressive, dramatic movements of Bollywood with the urban edge and grooves of Hip-Hop. This unique style lets you experience the best of both worlds - the storytelling and emotion of Indian cinema dance with the cool, street-style swagger of Hip-Hop. At Nritya Hop, our BollyHop classes are high-energy, fun, and perfect for those who want to stand out on the dance floor!",
+    level: "Beginner to Intermediate",
+    image: "/images/classes/bollyhop.jpg",
+    duration: "1 hour",
+    batchSize: "10-15 students",
+    schedule: ["Tuesday & Thursday: 7:00 PM - 8:00 PM", "Saturday: 4:00 PM - 5:00 PM"],
+    benefits: [
+      "Best of both worlds",
+      "High-energy workout",
+      "Unique choreography",
+      "Great for performances",
+      "Fun and trendy",
+    ],
+    categoryColor: "bg-orange-500/20 text-orange-300",
+  },
+  contemporary: {
+    id: "contemporary",
+    title: "Contemporary",
+    category: "Western",
+    ageGroup: "12+ Years",
+    description:
+      "Explore fluid movements and emotional expression through contemporary dance.",
+    fullDescription:
+      "Contemporary dance is a style of expressive dance that combines elements of several dance genres including modern, jazz, lyrical, and classical ballet. It focuses on versatility and improvisation, using unpredictable changes in rhythm, speed, and direction. At Nritya Hop, our contemporary classes emphasize musicality, emotional expression, and body awareness. Perfect for dancers who want to explore movement beyond traditional boundaries.",
+    level: "Intermediate to Advanced",
+    image: "/images/classes/contemporary.jpg",
+    duration: "1 hour 15 mins",
+    batchSize: "8-12 students",
+    schedule: ["Monday & Wednesday: 6:00 PM - 7:15 PM", "Saturday: 2:00 PM - 3:15 PM"],
+    benefits: [
+      "Emotional expression",
+      "Body awareness",
+      "Creative freedom",
+      "Flexibility & strength",
+      "Artistic storytelling",
+    ],
+    categoryColor: "bg-teal-500/20 text-teal-300",
+  },
 };
 
 export default function ClassDetailPage() {
@@ -233,14 +279,15 @@ export default function ClassDetailPage() {
   return (
     <>
       {/* Hero Section */}
-      <section className="relative h-[60vh] min-h-[400px] flex items-end">
-        <div className="absolute inset-0">
+      <section className="relative h-[60vh] min-h-[400px] flex items-end overflow-hidden bg-background">
+        <div className="absolute inset-0 overflow-hidden">
           <Image
             src={classData.image}
-            alt={classData.title}
+            alt=""
             fill
             className="object-cover"
             priority
+            sizes="100vw"
           />
           <div className="absolute inset-0 bg-gradient-to-t from-background via-background/60 to-transparent" />
         </div>
@@ -400,7 +447,7 @@ export default function ClassDetailPage() {
                     Book a free trial class and experience the joy of {classData.title}!
                   </p>
                   <Link
-                    href="/contact"
+                    href={`/contact?class=${encodeURIComponent(classData.title)}`}
                     className="btn-primary w-full justify-center"
                   >
                     Book Free Trial

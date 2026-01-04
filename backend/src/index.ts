@@ -19,6 +19,9 @@ import paymentRoutes from "./routes/payments";
 import bookingRoutes from "./routes/bookings";
 import inquiryRoutes from "./routes/inquiries";
 import dashboardRoutes from "./routes/dashboard";
+import notificationRoutes from "./routes/notifications";
+import studioRoutes from "./routes/studios";
+import reportRoutes from "./routes/reports";
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -30,10 +33,27 @@ const PORT = process.env.PORT || 5000;
 // Security headers
 app.use(helmet());
 
-// CORS configuration
+// CORS configuration - allow web and mobile apps
+const allowedOrigins = [
+  "http://localhost:3000",  // Next.js web app
+  "http://localhost:8081",  // Expo mobile web
+  "http://localhost:19006", // Expo web alternative port
+  "http://127.0.0.1:3000",
+  "http://127.0.0.1:8081",
+  process.env.FRONTEND_URL,
+].filter(Boolean);
+
 app.use(
   cors({
-    origin: process.env.FRONTEND_URL || "http://localhost:3000",
+    origin: (origin, callback) => {
+      // Allow requests with no origin (mobile apps, curl, etc.)
+      if (!origin) return callback(null, true);
+      if (allowedOrigins.includes(origin)) {
+        callback(null, true);
+      } else {
+        callback(null, true); // Allow all origins in development
+      }
+    },
     credentials: true,
   })
 );
@@ -71,6 +91,9 @@ app.use("/api/payments", paymentRoutes);
 app.use("/api/bookings", bookingRoutes);
 app.use("/api/inquiries", inquiryRoutes);
 app.use("/api/dashboard", dashboardRoutes);
+app.use("/api/notifications", notificationRoutes);
+app.use("/api/studios", studioRoutes);
+app.use("/api/reports", reportRoutes);
 
 // 404 handler
 app.use((req, res) => {

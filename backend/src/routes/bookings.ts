@@ -145,7 +145,7 @@ router.patch(
   [body("status").isIn(["PENDING", "CONFIRMED", "CANCELLED", "COMPLETED"])],
   async (req: Request, res: Response) => {
     try {
-      const { id } = req.params;
+      const id = parseInt(req.params.id);
       const { status, advancePaid, notes } = req.body;
 
       const booking = await prisma.booking.update({
@@ -166,15 +166,54 @@ router.patch(
 );
 
 // ============================================
-// CHECK AVAILABILITY
+// CHECK AVAILABILITY (for a specific date)
 // ============================================
 
 router.get("/availability", async (req: Request, res: Response) => {
   try {
     const { date, type } = req.query;
 
+    // If no date provided, return all booked dates for the next 3 months
     if (!date) {
-      return res.status(400).json({ error: "Date is required" });
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const threeMonthsLater = new Date(today.getFullYear(), today.getMonth() + 3, today.getDate());
+
+      const bookings = await prisma.booking.findMany({
+        where: {
+          eventDate: {
+            gte: today,
+            lte: threeMonthsLater,
+          },
+          status: {
+            in: ["PENDING", "CONFIRMED"],
+          },
+          ...(type && { type: type as any }),
+        },
+        select: {
+          eventDate: true,
+          startTime: true,
+        },
+      });
+
+      // Group bookings by date
+      const bookedDatesMap: Record<string, string[]> = {};
+      bookings.forEach((b) => {
+        const dateStr = new Date(b.eventDate).toISOString().split("T")[0];
+        if (!bookedDatesMap[dateStr]) {
+          bookedDatesMap[dateStr] = [];
+        }
+        if (b.startTime) {
+          bookedDatesMap[dateStr].push(b.startTime);
+        }
+      });
+
+      const bookedDates = Object.entries(bookedDatesMap).map(([date, slots]) => ({
+        date,
+        slots,
+      }));
+
+      return res.json({ bookedDates });
     }
 
     const requestedDate = new Date(date as string);
@@ -200,23 +239,48 @@ router.get("/availability", async (req: Request, res: Response) => {
       },
     });
 
-    // Studio hours: 9 AM to 9 PM
+    // Studio hours: 7 AM to 10 PM
     const studioHours = {
-      start: "09:00",
-      end: "21:00",
+      start: "07:00",
+      end: "22:00",
     };
 
     res.json({
       date: date,
       studioHours,
       existingBookings,
-      isFullyBooked: existingBookings.length >= 6, // Simplified check
+      bookedSlots: existingBookings.map((b) => b.startTime),
+      isFullyBooked: existingBookings.length >= 4, // 4 slots per day
     });
   } catch (error) {
     console.error("Check availability error:", error);
     res.status(500).json({ error: "Failed to check availability" });
   }
 });
+
+// ============================================
+// DELETE BOOKING (Admin only)
+// ============================================
+
+router.delete(
+  "/:id",
+  authenticate,
+  authorize("ADMIN"),
+  async (req: Request, res: Response) => {
+    try {
+      const id = parseInt(req.params.id);
+
+      await prisma.booking.delete({
+        where: { id },
+      });
+
+      res.json({ message: "Booking deleted successfully" });
+    } catch (error) {
+      console.error("Delete booking error:", error);
+      res.status(500).json({ error: "Failed to delete booking" });
+    }
+  }
+);
 
 export default router;
 

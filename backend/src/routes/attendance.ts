@@ -32,13 +32,15 @@ router.post(
       const attendanceDate = new Date(date);
 
       // Upsert attendance records
+      const batchIdInt = parseInt(batchId);
       const results = await Promise.all(
-        attendance.map(async (record: { studentId: string; status: string; notes?: string }) => {
+        attendance.map(async (record: { studentId: number; status: string; notes?: string }) => {
+          const studentIdInt = typeof record.studentId === 'string' ? parseInt(record.studentId) : record.studentId;
           return prisma.attendance.upsert({
             where: {
               studentId_batchId_date: {
-                studentId: record.studentId,
-                batchId,
+                studentId: studentIdInt,
+                batchId: batchIdInt,
                 date: attendanceDate,
               },
             },
@@ -49,8 +51,8 @@ router.post(
               markedAt: new Date(),
             },
             create: {
-              studentId: record.studentId,
-              batchId,
+              studentId: studentIdInt,
+              batchId: batchIdInt,
               date: attendanceDate,
               status: record.status as any,
               notes: record.notes,
@@ -69,12 +71,65 @@ router.post(
 );
 
 // ============================================
+// BULK SAVE ATTENDANCE (Simplified endpoint)
+// ============================================
+
+router.post(
+  "/bulk",
+  authorize("ADMIN", "INSTRUCTOR", "STAFF"),
+  async (req: Request, res: Response) => {
+    try {
+      const { attendance } = req.body;
+      
+      if (!attendance || !Array.isArray(attendance) || attendance.length === 0) {
+        return res.status(400).json({ error: "Attendance array is required" });
+      }
+
+      const results = await Promise.all(
+        attendance.map(async (record: { studentId: number; batchId: number; date: string; status: string }) => {
+          const studentIdInt = typeof record.studentId === 'string' ? parseInt(record.studentId as any) : record.studentId;
+          const batchIdInt = typeof record.batchId === 'string' ? parseInt(record.batchId as any) : record.batchId;
+          const attendanceDate = new Date(record.date);
+          
+          return prisma.attendance.upsert({
+            where: {
+              studentId_batchId_date: {
+                studentId: studentIdInt,
+                batchId: batchIdInt,
+                date: attendanceDate,
+              },
+            },
+            update: {
+              status: record.status as any,
+              markedById: req.user!.id,
+              markedAt: new Date(),
+            },
+            create: {
+              studentId: studentIdInt,
+              batchId: batchIdInt,
+              date: attendanceDate,
+              status: record.status as any,
+              markedById: req.user!.id,
+            },
+          });
+        })
+      );
+
+      res.json({ message: "Attendance saved successfully", count: results.length });
+    } catch (error) {
+      console.error("Bulk attendance error:", error);
+      res.status(500).json({ error: "Failed to save attendance" });
+    }
+  }
+);
+
+// ============================================
 // GET ATTENDANCE BY BATCH AND DATE
 // ============================================
 
 router.get("/batch/:batchId", async (req: Request, res: Response) => {
   try {
-    const { batchId } = req.params;
+    const batchId = parseInt(req.params.batchId);
     const { date } = req.query;
 
     if (!date) {
@@ -140,9 +195,10 @@ router.get("/report", authorize("ADMIN", "INSTRUCTOR"), async (req: Request, res
       return res.status(400).json({ error: "batchId, startDate, and endDate are required" });
     }
 
+    const batchIdInt = parseInt(batchId as string);
     const attendance = await prisma.attendance.findMany({
       where: {
-        batchId: batchId as string,
+        batchId: batchIdInt,
         date: {
           gte: new Date(startDate as string),
           lte: new Date(endDate as string),

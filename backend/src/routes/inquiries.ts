@@ -2,6 +2,7 @@ import { Router, Request, Response } from "express";
 import { body, validationResult } from "express-validator";
 import prisma from "../utils/prisma";
 import { authenticate, authorize } from "../middleware/auth";
+import { sendEmail, sendAdminEmail } from "../utils/email";
 
 const router = Router();
 
@@ -40,6 +41,16 @@ router.post(
           preferredTime,
         },
       });
+
+      // Send confirmation email to user (async)
+      sendEmail(email, "inquiryConfirmation", name, subject || "General Inquiry").catch(
+        (err) => console.error("Failed to send inquiry confirmation:", err)
+      );
+
+      // Notify admin about new inquiry (async)
+      sendAdminEmail("inquiryNotification", { name, email, phone, subject, message }).catch(
+        (err) => console.error("Failed to send admin notification:", err)
+      );
 
       res.status(201).json({
         message: "Thank you for your inquiry! We will get back to you soon.",
@@ -99,7 +110,7 @@ router.patch(
   [body("status").isIn(["NEW", "CONTACTED", "CONVERTED", "CLOSED"])],
   async (req: Request, res: Response) => {
     try {
-      const { id } = req.params;
+      const id = parseInt(req.params.id);
       const { status, notes } = req.body;
 
       const inquiry = await prisma.inquiry.update({
@@ -121,7 +132,7 @@ router.patch(
 
 router.delete("/:id", authenticate, authorize("ADMIN"), async (req: Request, res: Response) => {
   try {
-    const { id } = req.params;
+    const id = parseInt(req.params.id);
 
     await prisma.inquiry.delete({
       where: { id },

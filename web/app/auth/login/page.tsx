@@ -5,34 +5,10 @@ import { motion } from "framer-motion";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { Eye, EyeOff, Mail, Lock, ArrowRight, Sparkles, AlertCircle } from "lucide-react";
-
-type UserRole = "student" | "instructor" | "admin";
-
-const roleConfig = {
-  student: {
-    label: "Student",
-    icon: "🎓",
-    description: "Access your classes, attendance & payments",
-    gradient: "from-blue-500 to-cyan-500",
-  },
-  instructor: {
-    label: "Instructor",
-    icon: "👨‍🏫",
-    description: "Manage classes, students & schedules",
-    gradient: "from-purple-500 to-pink-500",
-  },
-  admin: {
-    label: "Admin",
-    icon: "⚡",
-    description: "Full access to studio management",
-    gradient: "from-amber-500 to-orange-500",
-  },
-};
+import { Eye, EyeOff, Mail, Lock, ArrowRight, AlertCircle } from "lucide-react";
 
 export default function LoginPage() {
   const router = useRouter();
-  const [selectedRole, setSelectedRole] = useState<UserRole>("student");
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
@@ -91,7 +67,7 @@ export default function LoginPage() {
       <div className="hidden lg:flex lg:w-1/2 relative overflow-hidden">
         {/* Background Image */}
         <Image
-          src="https://images.unsplash.com/photo-1604503468506-a8da13d82791?q=80&w=1200&auto=format&fit=crop"
+          src="/images/hero/hero-2.jpg"
           alt="Dancer"
           fill
           className="object-cover"
@@ -103,9 +79,13 @@ export default function LoginPage() {
         <div className="relative z-10 flex flex-col justify-between p-12">
           {/* Logo */}
           <Link href="/" className="flex items-center gap-3">
-            <div className="w-12 h-12 rounded-full bg-primary-400 flex items-center justify-center">
-              <span className="text-background font-bold text-2xl">न</span>
-            </div>
+            <Image
+              src="/images/logo.png"
+              alt="Nritya Hop"
+              width={56}
+              height={56}
+              className="rounded-full"
+            />
             <div className="flex flex-col">
               <span className="text-2xl font-serif">
                 <span className="text-white">Nritya</span>{" "}
@@ -128,9 +108,9 @@ export default function LoginPage() {
           {/* Stats */}
           <div className="flex gap-12">
             {[
-              { value: "500+", label: "Students" },
-              { value: "10+", label: "Dance Forms" },
-              { value: "5+", label: "Years" },
+              { value: "2500+", label: "Students" },
+              { value: "5000+", label: "Sessions" },
+              { value: "7+", label: "Years" },
             ].map((stat, index) => (
               <div key={index}>
                 <div className="text-3xl font-serif text-primary-400">{stat.value}</div>
@@ -146,60 +126,35 @@ export default function LoginPage() {
       </div>
 
       {/* Right Side - Login Form */}
-      <div className="w-full lg:w-1/2 flex items-center justify-center p-8 bg-background">
-        <motion.div
-          initial={{ opacity: 0, x: 20 }}
-          animate={{ opacity: 1, x: 0 }}
-          transition={{ duration: 0.5 }}
-          className="w-full max-w-md"
-        >
-          {/* Mobile Logo */}
-          <div className="lg:hidden mb-8 text-center">
-            <Link href="/" className="inline-flex items-center gap-3">
-              <div className="w-11 h-11 rounded-full bg-primary-400 flex items-center justify-center">
-                <span className="text-background font-bold text-xl">न</span>
-              </div>
-              <span className="text-xl font-serif">
-                <span className="text-white">Nritya</span>{" "}
-                <span className="text-primary-400">Hop</span>
-              </span>
+      <div className="w-full lg:w-1/2 flex flex-col bg-background">
+        {/* Top Nav Links */}
+        <div className="flex items-center justify-end px-8 py-4 border-b border-white/5">
+          <nav className="flex items-center gap-6">
+            <Link href="/" className="text-sm text-white/60 hover:text-white transition-colors">Home</Link>
+            <Link href="/about" className="text-sm text-white/60 hover:text-white transition-colors">About</Link>
+            <Link href="/classes" className="text-sm text-white/60 hover:text-white transition-colors">Classes</Link>
+            <Link href="/contact" className="text-sm text-white/60 hover:text-white transition-colors">Contact</Link>
+            <Link
+              href="/auth/register"
+              className="px-4 py-2 text-sm text-primary-400 border border-primary-400/30 rounded-lg hover:bg-primary-400/10 transition-colors"
+            >
+              Sign Up
             </Link>
-          </div>
+          </nav>
+        </div>
 
-          {/* Header */}
+        {/* Form Container */}
+        <div className="flex-1 flex items-center justify-center p-8">
+          <motion.div
+            initial={{ opacity: 0, x: 20 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ duration: 0.5 }}
+            className="w-full max-w-md"
+          >
+            {/* Header */}
           <div className="text-center mb-8">
             <h1 className="text-3xl font-serif text-white mb-2">Welcome Back</h1>
             <p className="text-white/60">Sign in to continue your dance journey</p>
-          </div>
-
-          {/* Role Selection */}
-          <div className="mb-8">
-            <p className="text-white/60 text-sm mb-3 text-center">I am a...</p>
-            <div className="grid grid-cols-3 gap-3">
-              {(Object.keys(roleConfig) as UserRole[]).map((role) => (
-                <button
-                  key={role}
-                  onClick={() => setSelectedRole(role)}
-                  className={`p-4 rounded-xl border text-center transition-all ${
-                    selectedRole === role
-                      ? "border-primary-400 bg-primary-400/10"
-                      : "border-white/10 hover:border-white/20 bg-background-card"
-                  }`}
-                >
-                  <div className="text-2xl mb-2">{roleConfig[role].icon}</div>
-                  <div
-                    className={`text-sm font-medium ${
-                      selectedRole === role ? "text-primary-400" : "text-white/70"
-                    }`}
-                  >
-                    {roleConfig[role].label}
-                  </div>
-                </button>
-              ))}
-            </div>
-            <p className="text-white/40 text-xs text-center mt-3">
-              {roleConfig[selectedRole].description}
-            </p>
           </div>
 
           {/* Login Form */}
@@ -310,46 +265,6 @@ export default function LoginPage() {
             </button>
           </form>
 
-          {/* Divider */}
-          <div className="flex items-center gap-4 my-8">
-            <div className="flex-1 h-px bg-white/10" />
-            <span className="text-white/40 text-sm">or continue with</span>
-            <div className="flex-1 h-px bg-white/10" />
-          </div>
-
-          {/* Social Login */}
-          <div className="grid grid-cols-2 gap-4">
-            <button className="flex items-center justify-center gap-3 py-3 border border-white/10 rounded-xl hover:bg-white/5 transition-colors">
-              <svg className="w-5 h-5" viewBox="0 0 24 24">
-                <path
-                  fill="currentColor"
-                  d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
-                  className="text-white/70"
-                />
-                <path
-                  fill="currentColor"
-                  d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
-                  className="text-white/70"
-                />
-                <path
-                  fill="currentColor"
-                  d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"
-                  className="text-white/70"
-                />
-                <path
-                  fill="currentColor"
-                  d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"
-                  className="text-white/70"
-                />
-              </svg>
-              <span className="text-white/70 text-sm">Google</span>
-            </button>
-            <button className="flex items-center justify-center gap-3 py-3 border border-white/10 rounded-xl hover:bg-white/5 transition-colors">
-              <Sparkles size={18} className="text-white/70" />
-              <span className="text-white/70 text-sm">Phone OTP</span>
-            </button>
-          </div>
-
           {/* Sign Up Link */}
           <p className="text-center mt-8 text-white/60">
             Don&apos;t have an account?{" "}
@@ -358,24 +273,8 @@ export default function LoginPage() {
             </Link>
           </p>
 
-          {/* Test Credentials */}
-          <div className="mt-6 p-4 bg-primary-400/10 border border-primary-400/20 rounded-xl text-sm">
-            <p className="text-primary-400 font-medium mb-2">Test Credentials:</p>
-            <div className="text-white/60 space-y-1">
-              <p>Admin: admin@nrityahop.com / admin123</p>
-              <p>Instructor: rupesh@nrityahop.com / instructor123</p>
-              <p>Student: priya@example.com / student123</p>
-            </div>
-          </div>
-
-          {/* Back to Home */}
-          <Link
-            href="/"
-            className="flex items-center justify-center gap-2 mt-6 text-white/40 hover:text-white/60 text-sm"
-          >
-            ← Back to website
-          </Link>
-        </motion.div>
+          </motion.div>
+        </div>
       </div>
     </div>
   );

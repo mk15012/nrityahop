@@ -1,5 +1,5 @@
 // Prisma Schema for NrityaHop Dance Studio
-// Database: SQLite (for development) / PostgreSQL (for production)
+// Database: MySQL
 
 generator client {
   provider = "prisma-client-js"
@@ -15,7 +15,7 @@ datasource db {
 // ============================================
 
 model User {
-  id            String     @id @default(cuid())
+  id            Int        @id @default(autoincrement())
   email         String     @unique
   password      String
   role          String     @default("STUDENT") // ADMIN, INSTRUCTOR, STUDENT, STAFF
@@ -27,7 +27,7 @@ model User {
   phone         String?
   dateOfBirth   DateTime?
   gender        String?
-  address       String?
+  address       String?    @db.Text
   city          String?
   profileImage  String?
   
@@ -52,8 +52,8 @@ model User {
 // ============================================
 
 model Student {
-  id              String   @id @default(cuid())
-  userId          String   @unique
+  id              Int      @id @default(autoincrement())
+  userId          Int      @unique
   user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   
   // Guardian Info (for kids)
@@ -67,8 +67,8 @@ model Student {
   emergencyContactPhone String?
   
   // Medical Info
-  medicalConditions String?
-  allergies         String?
+  medicalConditions String?  @db.Text
+  allergies         String?  @db.Text
   
   // Enrollment Info
   enrollmentDate  DateTime @default(now())
@@ -90,15 +90,15 @@ model Student {
 // ============================================
 
 model Instructor {
-  id              String   @id @default(cuid())
-  userId          String   @unique
+  id              Int      @id @default(autoincrement())
+  userId          Int      @unique
   user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   
   // Professional Info
-  bio             String?
+  bio             String?  @db.Text
   experience      Int?     // Years of experience
-  qualifications  String?
-  specializations String?  // JSON string: ["Kathak", "Bollywood"]
+  qualifications  String?  @db.Text
+  specializations String?  @db.Text // JSON string: ["Kathak", "Bollywood"]
   
   // Work Info
   joiningDate     DateTime @default(now())
@@ -118,11 +118,11 @@ model Instructor {
 // ============================================
 
 model DanceStyle {
-  id          String   @id @default(cuid())
+  id          Int      @id @default(autoincrement())
   name        String   @unique
   slug        String   @unique
   category    String   // CLASSICAL, FILMI, FITNESS, URBAN, KIDS, FUSION
-  description String?
+  description String?  @db.Text
   image       String?
   isActive    Boolean  @default(true)
   
@@ -136,12 +136,12 @@ model DanceStyle {
 }
 
 model Class {
-  id            String     @id @default(cuid())
+  id            Int        @id @default(autoincrement())
   name          String
-  danceStyleId  String
+  danceStyleId  Int
   danceStyle    DanceStyle @relation(fields: [danceStyleId], references: [id])
   
-  description   String?
+  description   String?    @db.Text
   level         String     // Beginner, Intermediate, Advanced, All Levels
   ageGroup      String     // e.g., "4-8", "8-12", "12+", "Adults"
   duration      Int        // Duration in minutes
@@ -162,11 +162,11 @@ model Class {
 // ============================================
 
 model Batch {
-  id            String      @id @default(cuid())
+  id            Int         @id @default(autoincrement())
   name          String      // e.g., "Kathak - Morning Batch"
-  classId       String
+  classId       Int
   class         Class       @relation(fields: [classId], references: [id])
-  instructorId  String
+  instructorId  Int
   instructor    Instructor  @relation(fields: [instructorId], references: [id])
   
   // Schedule - JSON string: ["MONDAY", "WEDNESDAY"]
@@ -201,10 +201,10 @@ model Batch {
 // ============================================
 
 model Enrollment {
-  id          String   @id @default(cuid())
-  studentId   String
+  id          Int      @id @default(autoincrement())
+  studentId   Int
   student     Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
-  batchId     String
+  batchId     Int
   batch       Batch    @relation(fields: [batchId], references: [id])
   
   status      String   @default("ACTIVE") // ACTIVE, PAUSED, CANCELLED, COMPLETED
@@ -224,21 +224,21 @@ model Enrollment {
 // ============================================
 
 model Attendance {
-  id          String   @id @default(cuid())
-  studentId   String
+  id          Int      @id @default(autoincrement())
+  studentId   Int
   student     Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
-  batchId     String
+  batchId     Int
   batch       Batch    @relation(fields: [batchId], references: [id])
   
   date        DateTime         
   status      String   @default("PRESENT") // PRESENT, ABSENT, LATE, EXCUSED
   
   // Who marked it
-  markedById  String?
+  markedById  Int?
   markedBy    User?    @relation("MarkedBy", fields: [markedById], references: [id])
   markedAt    DateTime @default(now())
   
-  notes       String?
+  notes       String?  @db.Text
   
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
@@ -254,8 +254,8 @@ model Attendance {
 // ============================================
 
 model Subscription {
-  id          String   @id @default(cuid())
-  studentId   String
+  id          Int      @id @default(autoincrement())
+  studentId   Int
   student     Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
   
   type        String   // MONTHLY, QUARTERLY, HALF_YEARLY, YEARLY
@@ -277,10 +277,10 @@ model Subscription {
 }
 
 model Payment {
-  id              String        @id @default(cuid())
-  userId          String
+  id              Int           @id @default(autoincrement())
+  userId          Int
   user            User          @relation(fields: [userId], references: [id])
-  subscriptionId  String?
+  subscriptionId  Int?
   subscription    Subscription? @relation(fields: [subscriptionId], references: [id])
   
   amount          Float
@@ -294,7 +294,7 @@ model Payment {
   
   // Invoice
   invoiceNumber   String?       @unique
-  description     String?
+  description     String?       @db.Text
   
   paidAt          DateTime?
   
@@ -311,7 +311,7 @@ model Payment {
 // ============================================
 
 model Booking {
-  id            String   @id @default(cuid())
+  id            Int      @id @default(autoincrement())
   
   type          String   // STUDIO_RENTAL, WEDDING_CHOREOGRAPHY, SANGEET, etc.
   status        String   @default("PENDING") // PENDING, CONFIRMED, CANCELLED, COMPLETED
@@ -330,13 +330,13 @@ model Booking {
   // For choreography
   eventType     String?  // Wedding, Sangeet, etc.
   numberOfPeople Int?
-  songDetails   String?
+  songDetails   String?  @db.Text
   
   // Pricing
   amount        Float
   advancePaid   Float?
   
-  notes         String?
+  notes         String?  @db.Text
   
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
@@ -351,13 +351,13 @@ model Booking {
 // ============================================
 
 model Inquiry {
-  id          String   @id @default(cuid())
+  id          Int      @id @default(autoincrement())
   
   name        String
   email       String
   phone       String?
   subject     String?
-  message     String
+  message     String   @db.Text
   
   status      String   @default("NEW") // NEW, CONTACTED, CONVERTED, CLOSED
   
@@ -365,7 +365,7 @@ model Inquiry {
   interestedIn  String? // Dance style
   preferredTime String?
   
-  notes       String?  // Admin notes
+  notes       String?  @db.Text // Admin notes
   
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
@@ -379,13 +379,13 @@ model Inquiry {
 // ============================================
 
 model Notification {
-  id          String   @id @default(cuid())
-  userId      String
+  id          Int      @id @default(autoincrement())
+  userId      Int
   user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   
   type        String   // PAYMENT_DUE, PAYMENT_RECEIVED, CLASS_CANCELLED, etc.
   title       String
-  message     String
+  message     String   @db.Text
   
   isRead      Boolean  @default(false)
   readAt      DateTime?
@@ -401,10 +401,10 @@ model Notification {
 // ============================================
 
 model GalleryImage {
-  id          String   @id @default(cuid())
+  id          Int      @id @default(autoincrement())
   
   title       String?
-  description String?
+  description String?  @db.Text
   imageUrl    String
   category    String   // Classical, Bollywood, Events, etc.
   
@@ -418,14 +418,35 @@ model GalleryImage {
 }
 
 // ============================================
+// STUDIO
+// ============================================
+
+model Studio {
+  id          Int      @id @default(autoincrement())
+  
+  name        String
+  description String?  @db.Text
+  capacity    Int      @default(20)
+  sizeSqFt    Int      @default(500)
+  amenities   String?  @db.Text  // JSON array of amenities
+  hourlyRate  Decimal  @default(500) @db.Decimal(10, 2)
+  
+  isAvailable Boolean  @default(true)
+  isActive    Boolean  @default(true)
+  
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+// ============================================
 // SETTINGS
 // ============================================
 
 model Setting {
-  id          String   @id @default(cuid())
+  id          Int      @id @default(autoincrement())
   key         String   @unique
-  value       String
-  description String?
+  value       String   @db.Text
+  description String?  @db.Text
   
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt

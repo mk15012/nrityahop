@@ -1,20 +1,38 @@
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { View } from "react-native";
+import { View, Platform, StyleSheet } from "react-native";
 import { Colors } from "@/constants/Colors";
+
+// Import global CSS for web
+if (Platform.OS === 'web') {
+  require('../global.css');
+}
 
 export default function RootLayout() {
   return (
-    <View style={{ flex: 1, backgroundColor: Colors.background.default }}>
+    <View style={styles.container}>
       <StatusBar style="light" />
       <Stack
         screenOptions={{
           headerShown: false,
-          contentStyle: { backgroundColor: Colors.background.default },
+          contentStyle: styles.content,
           animation: "slide_from_right",
         }}
       />
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: Colors.background.default,
+    minHeight: '100%',
+  },
+  content: {
+    flex: 1,
+    backgroundColor: Colors.background.default,
+    minHeight: '100%',
+  },
+});
 

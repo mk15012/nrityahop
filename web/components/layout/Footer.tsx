@@ -153,7 +153,7 @@ export default function Footer() {
               <li>
                 <div className="flex items-start gap-3 text-white/60 text-sm">
                   <MapPin size={16} className="text-primary-400 mt-0.5 flex-shrink-0" />
-                  Mumbai, Maharashtra, India
+                  <span>1st floor, Hiranandani Maitri Park, Sabari Samriddhi, 105/106, near Ratna Departmental Store, opp. to Union Park, Mumbai, Maharashtra 400071</span>
                 </div>
               </li>
             </ul>

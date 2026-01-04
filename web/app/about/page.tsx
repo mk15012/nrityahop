@@ -3,13 +3,14 @@
 import { motion } from "framer-motion";
 import { Users, Award, Heart, TrendingUp } from "lucide-react";
 import Link from "next/link";
+import Image from "next/image";
 
 // Stats data
 const stats = [
-  { number: "5+", label: "Years of Teaching" },
-  { number: "500+", label: "Students Trained" },
-  { number: "10+", label: "Dance Styles" },
-  { number: "100+", label: "Events Choreographed" },
+  { number: "7+", label: "Years of Teaching" },
+  { number: "2500+", label: "Students Trained" },
+  { number: "5000+", label: "Sessions Conducted" },
+  { number: "98%", label: "Success Rate" },
 ];
 
 // Values data
@@ -292,12 +293,14 @@ export default function AboutPage() {
               {
                 name: "Rupesh",
                 role: "Co-Founder & Lead Instructor",
+                image: "/images/team/rupesh.jpg",
                 description:
                   "With over 8 years of experience in classical and contemporary dance, Rupesh brings technical excellence and creative vision to every class.",
               },
               {
                 name: "Varsha",
                 role: "Co-Founder & Creative Director",
+                image: "/images/team/varsha.jpg",
                 description:
                   "Varsha's passion for dance and teaching has helped shape Nritya Hop's inclusive and nurturing environment for dancers of all levels.",
               },
@@ -310,10 +313,13 @@ export default function AboutPage() {
                 transition={{ duration: 0.5, delay: index * 0.1 }}
                 className="feature-card text-center p-10"
               >
-                <div className="w-24 h-24 rounded-full bg-gradient-to-br from-primary-400 to-primary-600 mx-auto mb-6 flex items-center justify-center">
-                  <span className="text-3xl font-serif text-background">
-                    {founder.name[0]}
-                  </span>
+                <div className="w-28 h-28 rounded-full mx-auto mb-6 overflow-hidden border-4 border-primary-400/30 relative">
+                  <Image
+                    src={founder.image}
+                    alt={founder.name}
+                    fill
+                    className="object-cover"
+                  />
                 </div>
                 <h3 className="text-2xl font-serif text-white mb-2">
                   {founder.name}

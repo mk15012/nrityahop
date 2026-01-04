@@ -1,32 +1,103 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
-import { Search, Filter, Download, Check, Clock, X, AlertCircle } from "lucide-react";
+import { Search, Filter, Download, Check, Clock, X, AlertCircle, Loader2 } from "lucide-react";
 import AdminLayout from "../components/AdminLayout";
 
-const payments = [
-  { id: 1, student: "Priya Patel", amount: 2500, date: "2024-01-10", method: "UPI", status: "completed", description: "Kathak - January" },
-  { id: 2, student: "Rahul Sharma", amount: 2000, date: "2024-01-08", method: "Cash", status: "completed", description: "Hip-Hop - January" },
-  { id: 3, student: "Sneha Gupta", amount: 1500, date: "2024-01-05", method: "Card", status: "completed", description: "Zumba - January" },
-  { id: 4, student: "Amit Kumar", amount: 2500, date: "2024-01-15", method: "UPI", status: "pending", description: "Kathak - January" },
-  { id: 5, student: "Ananya Singh", amount: 1500, date: "2024-01-12", method: "-", status: "pending", description: "Kids Dance - January" },
-  { id: 6, student: "Kavya Nair", amount: 2000, date: "2024-01-03", method: "UPI", status: "failed", description: "Bollywood - January" },
-];
+interface Payment {
+  id: number;
+  student: string;
+  amount: number;
+  date: string;
+  method: string;
+  status: string;
+  description: string;
+}
 
-const stats = [
-  { label: "Total Revenue", value: "₹1,24,500", change: "+12%", trend: "up" },
-  { label: "Pending", value: "₹8,500", change: "4 payments", trend: "neutral" },
-  { label: "This Month", value: "₹45,000", change: "+8%", trend: "up" },
-  { label: "Overdue", value: "₹3,500", change: "2 payments", trend: "down" },
-];
+interface Stats {
+  totalRevenue: number;
+  pending: number;
+  pendingCount: number;
+  thisMonth: number;
+  overdue: number;
+  overdueCount: number;
+}
 
 export default function PaymentsPage() {
   const [filter, setFilter] = useState("all");
+  const [payments, setPayments] = useState<Payment[]>([]);
+  const [stats, setStats] = useState<Stats | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchPayments = async () => {
+      try {
+        const token = localStorage.getItem("token");
+        const response = await fetch("http://localhost:5000/api/payments", {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        if (response.ok) {
+          const data = await response.json();
+          const formattedPayments = (data.payments || []).map((p: any) => ({
+            id: p.id,
+            student: `${p.user?.firstName || ""} ${p.user?.lastName || ""}`.trim() || "Unknown",
+            amount: p.amount || 0,
+            date: p.paidAt ? new Date(p.paidAt).toLocaleDateString() : new Date(p.createdAt).toLocaleDateString(),
+            method: p.method || "-",
+            status: (p.status || "pending").toLowerCase(),
+            description: p.description || "Fee Payment",
+          }));
+          setPayments(formattedPayments);
+
+          // Calculate stats
+          const completed = formattedPayments.filter((p: Payment) => p.status === "completed");
+          const pending = formattedPayments.filter((p: Payment) => p.status === "pending");
+          const failed = formattedPayments.filter((p: Payment) => p.status === "failed");
+          
+          const today = new Date();
+          const startOfMonth = new Date(today.getFullYear(), today.getMonth(), 1);
+          const thisMonthPayments = completed.filter((p: Payment) => new Date(p.date) >= startOfMonth);
+
+          setStats({
+            totalRevenue: completed.reduce((sum: number, p: Payment) => sum + p.amount, 0),
+            pending: pending.reduce((sum: number, p: Payment) => sum + p.amount, 0),
+            pendingCount: pending.length,
+            thisMonth: thisMonthPayments.reduce((sum: number, p: Payment) => sum + p.amount, 0),
+            overdue: failed.reduce((sum: number, p: Payment) => sum + p.amount, 0),
+            overdueCount: failed.length,
+          });
+        }
+      } catch (error) {
+        console.error("Error fetching payments:", error);
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchPayments();
+  }, []);
 
   const filteredPayments = filter === "all" 
     ? payments 
     : payments.filter(p => p.status === filter);
+
+  const displayStats = stats ? [
+    { label: "Total Revenue", value: `₹${stats.totalRevenue.toLocaleString()}`, change: "", trend: "neutral" },
+    { label: "Pending", value: `₹${stats.pending.toLocaleString()}`, change: `${stats.pendingCount} payments`, trend: "neutral" },
+    { label: "This Month", value: `₹${stats.thisMonth.toLocaleString()}`, change: "", trend: "up" },
+    { label: "Failed", value: `₹${stats.overdue.toLocaleString()}`, change: `${stats.overdueCount} payments`, trend: "down" },
+  ] : [];
+
+  if (loading) {
+    return (
+      <AdminLayout title="Payments" currentPath="/admin/payments">
+        <div className="flex items-center justify-center py-20">
+          <Loader2 className="w-8 h-8 text-primary-400 animate-spin" />
+          <span className="ml-3 text-white/60">Loading payments...</span>
+        </div>
+      </AdminLayout>
+    );
+  }
 
   return (
     <AdminLayout title="Payments" currentPath="/admin/payments">
@@ -45,7 +116,7 @@ export default function PaymentsPage() {
 
         {/* Stats */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          {stats.map((stat, index) => (
+          {displayStats.map((stat, index) => (
             <motion.div
               key={index}
               initial={{ opacity: 0, y: 20 }}
@@ -100,31 +171,37 @@ export default function PaymentsPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-white/5">
-                {filteredPayments.map((payment) => (
-                  <tr key={payment.id} className="hover:bg-white/[0.02]">
-                    <td className="px-6 py-4">
-                      <p className="text-white font-medium">{payment.student}</p>
-                    </td>
-                    <td className="px-6 py-4 text-white/60">{payment.description}</td>
-                    <td className="px-6 py-4 text-white font-medium">₹{payment.amount}</td>
-                    <td className="px-6 py-4 text-white/60">{new Date(payment.date).toLocaleDateString()}</td>
-                    <td className="px-6 py-4 text-white/60">{payment.method}</td>
-                    <td className="px-6 py-4">
-                      <span className={`inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium ${
-                        payment.status === "completed"
-                          ? "bg-green-500/10 text-green-400"
-                          : payment.status === "pending"
-                          ? "bg-amber-500/10 text-amber-400"
-                          : "bg-red-500/10 text-red-400"
-                      }`}>
-                        {payment.status === "completed" && <Check size={12} />}
-                        {payment.status === "pending" && <Clock size={12} />}
-                        {payment.status === "failed" && <X size={12} />}
-                        {payment.status}
-                      </span>
+                {filteredPayments.length === 0 ? (
+                  <tr>
+                    <td colSpan={6} className="px-6 py-12 text-center text-white/40">
+                      No payments found
                     </td>
                   </tr>
-                ))}
+                ) : (
+                  filteredPayments.map((payment) => (
+                    <tr key={payment.id} className="hover:bg-white/[0.02]">
+                      <td className="px-6 py-4 text-white">{payment.student}</td>
+                      <td className="px-6 py-4 text-white/60">{payment.description}</td>
+                      <td className="px-6 py-4 text-white font-medium">₹{payment.amount.toLocaleString()}</td>
+                      <td className="px-6 py-4 text-white/60">{payment.date}</td>
+                      <td className="px-6 py-4 text-white/60">{payment.method}</td>
+                      <td className="px-6 py-4">
+                        <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium ${
+                          payment.status === "completed"
+                            ? "bg-green-500/10 text-green-400"
+                            : payment.status === "pending"
+                            ? "bg-amber-500/10 text-amber-400"
+                            : "bg-red-500/10 text-red-400"
+                        }`}>
+                          {payment.status === "completed" && <Check size={12} />}
+                          {payment.status === "pending" && <Clock size={12} />}
+                          {payment.status === "failed" && <X size={12} />}
+                          {payment.status}
+                        </span>
+                      </td>
+                    </tr>
+                  ))
+                )}
               </tbody>
             </table>
           </div>
@@ -133,4 +210,3 @@ export default function PaymentsPage() {
     </AdminLayout>
   );
 }
-

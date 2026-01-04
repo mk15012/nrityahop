@@ -1,47 +1,182 @@
-import { View, Text, StyleSheet, ScrollView, Pressable, SafeAreaView } from "react-native";
+import { View, Text, StyleSheet, ScrollView, Pressable, SafeAreaView, Linking, Alert, Platform } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { useRouter } from "expo-router";
+import { useRouter, useFocusEffect } from "expo-router";
+import { useState, useCallback } from "react";
 import { Colors } from "@/constants/Colors";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+
+// WhatsApp number matching web app
+const WHATSAPP_NUMBER = "+917977580785";
 
 const menuItems = [
   { icon: "person-outline", label: "Edit Profile", href: "/profile/edit" },
-  { icon: "notifications-outline", label: "Notifications", href: "/profile/notifications" },
-  { icon: "card-outline", label: "Payment Methods", href: "/profile/payments" },
-  { icon: "document-text-outline", label: "Terms & Conditions", href: "/terms" },
+  { icon: "notifications-outline", label: "Notifications", action: "notifications" },
+  { icon: "logo-whatsapp", label: "Chat on WhatsApp", action: "whatsapp" },
+  { icon: "call-outline", label: "Call Us", action: "call" },
   { icon: "help-circle-outline", label: "Help & Support", href: "/support" },
-  { icon: "information-circle-outline", label: "About", href: "/about" },
+  { icon: "information-circle-outline", label: "About", action: "about" },
 ];
 
 export default function ProfileScreen() {
   const router = useRouter();
+  const [user, setUser] = useState<{ firstName: string; lastName: string; email: string } | null>(null);
+  const [stats, setStats] = useState([
+    { value: "-", label: "Months" },
+    { value: "-", label: "Attendance" },
+    { value: "-", label: "Classes" },
+  ]);
+  const [enrolledClasses, setEnrolledClasses] = useState<string[]>([]);
+
+  // Reload user data when screen is focused
+  useFocusEffect(
+    useCallback(() => {
+      const loadData = async () => {
+        // Load user from storage
+        const userData = await AsyncStorage.getItem("user");
+        if (userData) {
+          setUser(JSON.parse(userData));
+        }
+
+        // Fetch stats from API
+        const token = await AsyncStorage.getItem("token");
+        if (token) {
+          try {
+            const response = await fetch("http://localhost:5000/api/students/me/dashboard", {
+              headers: { Authorization: `Bearer ${token}` },
+            });
+            if (response.ok) {
+              const data = await response.json();
+              
+              // Calculate months (assuming enrollment date in data, otherwise use a default)
+              const months = data.monthsEnrolled || "-";
+              
+              setStats([
+                { value: String(months), label: "Months" },
+                { value: `${data.attendancePercent || 0}%`, label: "Attendance" },
+                { value: String(data.enrolledClasses || 0), label: "Classes" },
+              ]);
+            }
+
+            // Fetch enrolled class names
+            const enrollResponse = await fetch("http://localhost:5000/api/students/me/enrollments", {
+              headers: { Authorization: `Bearer ${token}` },
+            });
+            if (enrollResponse.ok) {
+              const enrollData = await enrollResponse.json();
+              const classNames = (enrollData.enrollments || [])
+                .map((e: any) => e.batch?.class?.danceStyle?.name || e.batch?.class?.name)
+                .filter((name: string | undefined) => name);
+              setEnrolledClasses(classNames);
+            }
+          } catch (error) {
+            console.error("Error fetching profile stats:", error);
+          }
+        }
+      };
+      loadData();
+    }, [])
+  );
+
+  const showAlert = (title: string, message: string) => {
+    if (Platform.OS === "web") {
+      window.alert(`${title}\n\n${message}`);
+    } else {
+      Alert.alert(title, message, [{ text: "OK" }]);
+    }
+  };
+
+  const handleMenuPress = (item: typeof menuItems[0]) => {
+    if (item.action === "whatsapp") {
+      Linking.openURL(`https://wa.me/${WHATSAPP_NUMBER.replace("+", "")}?text=Hi! I have a query about Nritya Hop Dance Studio.`);
+    } else if (item.action === "call") {
+      Linking.openURL(`tel:${WHATSAPP_NUMBER}`);
+    } else if (item.action === "notifications") {
+      showAlert(
+        "Notifications",
+        "Push notifications are enabled.\n\nYou will receive:\n• Class reminders\n• Fee payment alerts\n• New batch announcements\n• Studio updates"
+      );
+    } else if (item.action === "about") {
+      showAlert(
+        "About Nritya Hop",
+        "Nritya Hop Dance Studio\nVersion 1.0.0\n\n🩰 Where Passion Meets Grace\n\nWe offer professional dance training in Kathak, Bollywood, BollyHop, Contemporary, and more.\n\n📍 Mumbai, Maharashtra\n📞 +91 79775 80785\n\n© 2024 Nritya Hop. All rights reserved."
+      );
+    } else if (item.href) {
+      router.push(item.href as any);
+    }
+  };
+
+  const handleLogout = () => {
+    const performLogout = async () => {
+      try {
+        // Clear all stored data
+        await AsyncStorage.multiRemove(["token", "user"]);
+        console.log("Logout: Storage cleared");
+      } catch (error) {
+        console.log("Logout storage error:", error);
+      }
+      
+      // Navigate to welcome screen
+      if (Platform.OS === "web") {
+        // For web, force a full page reload to clear any cached state
+        window.location.replace("/");
+      } else {
+        // For native, use router
+        router.replace("/");
+      }
+    };
+
+    if (Platform.OS === "web") {
+      // Use browser confirm dialog for web
+      if (window.confirm("Are you sure you want to logout?")) {
+        performLogout();
+      }
+    } else {
+      // Use native Alert for iOS/Android
+      Alert.alert(
+        "Logout",
+        "Are you sure you want to logout?",
+        [
+          { text: "Cancel", style: "cancel" },
+          {
+            text: "Logout",
+            style: "destructive",
+            onPress: performLogout,
+          },
+        ]
+      );
+    }
+  };
 
   return (
     <SafeAreaView style={styles.container}>
-      <ScrollView showsVerticalScrollIndicator={false}>
+      <ScrollView style={{ flex: 1 }} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 100 }}>
         {/* Header */}
         <View style={styles.header}>
           <View style={styles.avatarContainer}>
             <View style={styles.avatar}>
-              <Text style={styles.avatarText}>PS</Text>
+              <Text style={styles.avatarText}>
+                {user?.firstName?.[0] || "U"}{user?.lastName?.[0] || ""}
+              </Text>
             </View>
             <Pressable style={styles.editAvatarButton}>
               <Ionicons name="camera" size={16} color={Colors.text.primary} />
             </Pressable>
           </View>
-          <Text style={styles.name}>Priya Sharma</Text>
-          <Text style={styles.email}>priya@example.com</Text>
-          <View style={styles.classesTag}>
-            <Text style={styles.classesTagText}>Kathak • Bollywood</Text>
-          </View>
+          <Text style={styles.name}>{user?.firstName || "User"} {user?.lastName || ""}</Text>
+          <Text style={styles.email}>{user?.email || "user@example.com"}</Text>
+          {enrolledClasses.length > 0 && (
+            <View style={styles.classesTag}>
+              <Text style={styles.classesTagText}>
+                {enrolledClasses.slice(0, 3).join(" • ")}
+                {enrolledClasses.length > 3 ? ` +${enrolledClasses.length - 3}` : ""}
+              </Text>
+            </View>
+          )}
         </View>
 
         {/* Stats */}
         <View style={styles.statsContainer}>
-          {[
-            { value: "6", label: "Months" },
-            { value: "85%", label: "Attendance" },
-            { value: "48", label: "Classes" },
-          ].map((stat, index) => (
+          {stats.map((stat, index) => (
             <View key={index} style={styles.statItem}>
               <Text style={styles.statValue}>{stat.value}</Text>
               <Text style={styles.statLabel}>{stat.label}</Text>
@@ -55,7 +190,7 @@ export default function ProfileScreen() {
             <Pressable
               key={index}
               style={styles.menuItem}
-              onPress={() => router.push(item.href as any)}
+              onPress={() => handleMenuPress(item)}
             >
               <View style={styles.menuItemLeft}>
                 <View style={styles.menuItemIcon}>
@@ -69,7 +204,7 @@ export default function ProfileScreen() {
         </View>
 
         {/* Logout Button */}
-        <Pressable style={styles.logoutButton}>
+        <Pressable style={styles.logoutButton} onPress={handleLogout}>
           <Ionicons name="log-out-outline" size={22} color={Colors.status.error} />
           <Text style={styles.logoutText}>Log Out</Text>
         </Pressable>

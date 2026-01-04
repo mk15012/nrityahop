@@ -8,30 +8,66 @@ import {
   ScrollView,
   KeyboardAvoidingView,
   Platform,
+  Alert,
+  ActivityIndicator,
+  Image,
 } from "react-native";
 import { useRouter } from "expo-router";
 import { LinearGradient } from "expo-linear-gradient";
 import { Ionicons } from "@expo/vector-icons";
 import { Colors } from "@/constants/Colors";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 
-type UserRole = "student" | "instructor" | "admin";
+// Import logo
+const logo = require("../../assets/logo.png");
 
-const roles: { key: UserRole; icon: string; label: string }[] = [
-  { key: "student", icon: "school", label: "Student" },
-  { key: "instructor", icon: "person", label: "Instructor" },
-  { key: "admin", icon: "shield-checkmark", label: "Admin" },
-];
+// API base URL - change this to your actual backend URL
+const API_URL = "http://localhost:5000/api";
 
 export default function LoginScreen() {
   const router = useRouter();
-  const [selectedRole, setSelectedRole] = useState<UserRole>("student");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState("");
 
-  const handleLogin = () => {
-    // Navigate to main app
-    router.replace("/(tabs)");
+  const handleLogin = async () => {
+    if (!email || !password) {
+      setError("Please enter email and password");
+      return;
+    }
+
+    setIsLoading(true);
+    setError("");
+
+    try {
+      const response = await fetch(`${API_URL}/auth/login`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ email, password }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.message || "Login failed");
+      }
+
+      // Store token and user data
+      await AsyncStorage.setItem("token", data.token);
+      await AsyncStorage.setItem("user", JSON.stringify(data.user));
+
+      // Navigate to main app
+      router.replace("/(tabs)");
+    } catch (err: any) {
+      setError(err.message || "Login failed. Please try again.");
+      Alert.alert("Login Error", err.message || "Login failed");
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (
@@ -49,49 +85,15 @@ export default function LoginScreen() {
           contentContainerStyle={styles.scrollContent}
           showsVerticalScrollIndicator={false}
         >
-          {/* Back Button */}
-          <Pressable style={styles.backButton} onPress={() => router.back()}>
-            <Ionicons name="arrow-back" size={24} color={Colors.text.secondary} />
-          </Pressable>
-
           {/* Header */}
           <View style={styles.header}>
-            <View style={styles.logoCircle}>
-              <Text style={styles.logoText}>न</Text>
-            </View>
+            <Image 
+              source={logo} 
+              style={styles.logoImage}
+              resizeMode="contain"
+            />
             <Text style={styles.title}>Welcome Back</Text>
             <Text style={styles.subtitle}>Sign in to continue your dance journey</Text>
-          </View>
-
-          {/* Role Selection */}
-          <View style={styles.roleContainer}>
-            <Text style={styles.roleLabel}>I am a...</Text>
-            <View style={styles.roleButtons}>
-              {roles.map((role) => (
-                <Pressable
-                  key={role.key}
-                  style={[
-                    styles.roleButton,
-                    selectedRole === role.key && styles.roleButtonActive,
-                  ]}
-                  onPress={() => setSelectedRole(role.key)}
-                >
-                  <Ionicons
-                    name={role.icon as any}
-                    size={24}
-                    color={selectedRole === role.key ? Colors.primary[400] : Colors.text.muted}
-                  />
-                  <Text
-                    style={[
-                      styles.roleButtonText,
-                      selectedRole === role.key && styles.roleButtonTextActive,
-                    ]}
-                  >
-                    {role.label}
-                  </Text>
-                </Pressable>
-              ))}
-            </View>
           </View>
 
           {/* Form */}
@@ -146,35 +148,33 @@ export default function LoginScreen() {
               </View>
             </View>
 
+            {/* Error Message */}
+            {error ? (
+              <View style={styles.errorContainer}>
+                <Text style={styles.errorText}>{error}</Text>
+              </View>
+            ) : null}
+
+            {/* Login Button */}
+            <Pressable 
+              style={[styles.loginButton, isLoading && styles.loginButtonDisabled]} 
+              onPress={handleLogin}
+              disabled={isLoading}
+            >
+              {isLoading ? (
+                <ActivityIndicator color={Colors.background.default} />
+              ) : (
+                <>
+                  <Text style={styles.loginButtonText}>Sign In</Text>
+                  <Ionicons name="arrow-forward" size={20} color={Colors.background.default} />
+                </>
+              )}
+            </Pressable>
+
             {/* Forgot Password */}
             <Pressable style={styles.forgotPassword}>
               <Text style={styles.forgotPasswordText}>Forgot password?</Text>
             </Pressable>
-
-            {/* Login Button */}
-            <Pressable style={styles.loginButton} onPress={handleLogin}>
-              <Text style={styles.loginButtonText}>Sign In</Text>
-              <Ionicons name="arrow-forward" size={20} color={Colors.background.default} />
-            </Pressable>
-
-            {/* Divider */}
-            <View style={styles.divider}>
-              <View style={styles.dividerLine} />
-              <Text style={styles.dividerText}>or continue with</Text>
-              <View style={styles.dividerLine} />
-            </View>
-
-            {/* Social Login */}
-            <View style={styles.socialButtons}>
-              <Pressable style={styles.socialButton}>
-                <Ionicons name="logo-google" size={20} color={Colors.text.secondary} />
-                <Text style={styles.socialButtonText}>Google</Text>
-              </Pressable>
-              <Pressable style={styles.socialButton}>
-                <Ionicons name="call-outline" size={20} color={Colors.text.secondary} />
-                <Text style={styles.socialButtonText}>Phone OTP</Text>
-              </Pressable>
-            </View>
           </View>
 
           {/* Sign Up Link */}
@@ -197,35 +197,19 @@ const styles = StyleSheet.create({
   scrollContent: {
     flexGrow: 1,
     paddingHorizontal: 24,
-    paddingTop: 60,
-    paddingBottom: 40,
-  },
-  backButton: {
-    width: 44,
-    height: 44,
-    borderRadius: 12,
-    backgroundColor: "rgba(255,255,255,0.05)",
+    paddingTop: 40,
+    paddingBottom: 60,
     justifyContent: "center",
-    alignItems: "center",
-    marginBottom: 24,
   },
   header: {
     alignItems: "center",
-    marginBottom: 32,
+    marginBottom: 48,
   },
-  logoCircle: {
+  logoImage: {
     width: 64,
     height: 64,
     borderRadius: 32,
-    backgroundColor: Colors.primary[400],
-    justifyContent: "center",
-    alignItems: "center",
     marginBottom: 16,
-  },
-  logoText: {
-    fontSize: 32,
-    fontWeight: "bold",
-    color: Colors.background.default,
   },
   title: {
     fontSize: 28,
@@ -237,43 +221,8 @@ const styles = StyleSheet.create({
     fontSize: 15,
     color: Colors.text.secondary,
   },
-  roleContainer: {
-    marginBottom: 24,
-  },
-  roleLabel: {
-    fontSize: 14,
-    color: Colors.text.secondary,
-    textAlign: "center",
-    marginBottom: 12,
-  },
-  roleButtons: {
-    flexDirection: "row",
-    gap: 12,
-  },
-  roleButton: {
-    flex: 1,
-    paddingVertical: 16,
-    borderRadius: 16,
-    backgroundColor: Colors.background.card,
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.05)",
-    alignItems: "center",
-    gap: 8,
-  },
-  roleButtonActive: {
-    borderColor: Colors.primary[400],
-    backgroundColor: "rgba(45,212,191,0.1)",
-  },
-  roleButtonText: {
-    fontSize: 13,
-    color: Colors.text.muted,
-    fontWeight: "500",
-  },
-  roleButtonTextActive: {
-    color: Colors.primary[400],
-  },
   form: {
-    gap: 16,
+    gap: 20,
   },
   inputContainer: {
     gap: 8,
@@ -301,11 +250,24 @@ const styles = StyleSheet.create({
     color: Colors.text.primary,
   },
   forgotPassword: {
-    alignSelf: "flex-end",
+    alignSelf: "center",
+    marginTop: 16,
   },
   forgotPasswordText: {
     fontSize: 14,
     color: Colors.primary[400],
+  },
+  errorContainer: {
+    backgroundColor: "rgba(239,68,68,0.1)",
+    borderWidth: 1,
+    borderColor: "rgba(239,68,68,0.3)",
+    borderRadius: 12,
+    padding: 12,
+  },
+  errorText: {
+    color: Colors.status.error,
+    fontSize: 14,
+    textAlign: "center",
   },
   loginButton: {
     backgroundColor: Colors.primary[400],
@@ -317,44 +279,13 @@ const styles = StyleSheet.create({
     gap: 8,
     marginTop: 8,
   },
+  loginButtonDisabled: {
+    opacity: 0.7,
+  },
   loginButtonText: {
     color: Colors.background.default,
     fontSize: 16,
     fontWeight: "600",
-  },
-  divider: {
-    flexDirection: "row",
-    alignItems: "center",
-    marginVertical: 24,
-  },
-  dividerLine: {
-    flex: 1,
-    height: 1,
-    backgroundColor: "rgba(255,255,255,0.1)",
-  },
-  dividerText: {
-    fontSize: 13,
-    color: Colors.text.muted,
-    marginHorizontal: 16,
-  },
-  socialButtons: {
-    flexDirection: "row",
-    gap: 12,
-  },
-  socialButton: {
-    flex: 1,
-    flexDirection: "row",
-    justifyContent: "center",
-    alignItems: "center",
-    gap: 8,
-    paddingVertical: 14,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.1)",
-  },
-  socialButtonText: {
-    fontSize: 14,
-    color: Colors.text.secondary,
   },
   signupContainer: {
     flexDirection: "row",

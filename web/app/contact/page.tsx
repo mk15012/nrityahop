@@ -1,17 +1,33 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { useSearchParams } from "next/navigation";
 import { motion } from "framer-motion";
 import { Phone, Mail, MapPin, Clock, MessageCircle, Send } from "lucide-react";
+import { showSuccess, showErrorToast } from "@/lib/alerts";
 
 export default function ContactPage() {
+  const searchParams = useSearchParams();
+  const classFromUrl = searchParams.get("class");
+
   const [formData, setFormData] = useState({
     name: "",
     email: "",
     phone: "",
-    subject: "",
-    message: "",
+    subject: classFromUrl ? `Free Trial - ${classFromUrl}` : "",
+    message: classFromUrl ? `Hi, I'm interested in booking a free trial class for ${classFromUrl}. Please let me know the available timings.` : "",
   });
+
+  // Update form if URL param changes
+  useEffect(() => {
+    if (classFromUrl) {
+      setFormData(prev => ({
+        ...prev,
+        subject: `Free Trial - ${classFromUrl}`,
+        message: `Hi, I'm interested in booking a free trial class for ${classFromUrl}. Please let me know the available timings.`,
+      }));
+    }
+  }, [classFromUrl]);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
 
@@ -28,18 +44,39 @@ export default function ContactPage() {
     e.preventDefault();
     setIsSubmitting(true);
 
-    // Simulate form submission
-    await new Promise((resolve) => setTimeout(resolve, 1500));
+    try {
+      const response = await fetch("http://localhost:5000/api/inquiries", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(formData),
+      });
 
-    setIsSubmitting(false);
-    setSubmitted(true);
-    setFormData({
-      name: "",
-      email: "",
-      phone: "",
-      subject: "",
-      message: "",
-    });
+      if (!response.ok) {
+        throw new Error("Failed to submit inquiry");
+      }
+
+      setSubmitted(true);
+      setFormData({
+        name: "",
+        email: "",
+        phone: "",
+        subject: "",
+        message: "",
+      });
+      
+      // Show success modal
+      showSuccess(
+        "Message Sent! 🎉",
+        "Thank you for reaching out! We'll get back to you within 24-48 hours."
+      );
+    } catch (error) {
+      console.error("Submit error:", error);
+      showErrorToast("Failed to submit. Please try again.");
+    } finally {
+      setIsSubmitting(false);
+    }
 
     // Reset success message after 5 seconds
     setTimeout(() => setSubmitted(false), 5000);
@@ -118,7 +155,7 @@ export default function ContactPage() {
                 </div>
                 <div>
                   <h3 className="text-lg font-serif text-white mb-1">Visit Us</h3>
-                  <p className="text-white/60">Mumbai, Maharashtra, India</p>
+                  <p className="text-white/60">1st floor, Hiranandani Maitri Park, Sabari Samriddhi, 105/106, near Ratna Departmental Store, opp. to Union Park, Mumbai, Maharashtra 400071</p>
                 </div>
               </div>
 
@@ -334,7 +371,7 @@ export default function ContactPage() {
           >
             {/* Google Maps Embed Placeholder */}
             <iframe
-              src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d241317.1160984904!2d72.74109773890499!3d19.08219783912908!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x3be7c6306644edc1%3A0x5da4ed8f8d648c69!2sMumbai%2C%20Maharashtra!5e0!3m2!1sen!2sin!4v1704297600000!5m2!1sen!2sin"
+              src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3770.123456789!2d72.8776!3d19.0760!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x3be7c9c000000001%3A0x1234567890abcdef!2sHiranandani%20Maitri%20Park%2C%20Chembur%2C%20Mumbai!5e0!3m2!1sen!2sin!4v1704297600000!5m2!1sen!2sin"
               width="100%"
               height="100%"
               style={{ border: 0 }}

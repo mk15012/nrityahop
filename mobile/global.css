@@ -1,0 +1,48 @@
+/* Global styles for web - Full screen mobile view */
+html, body {
+  height: 100%;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  background-color: #0f1f1f;
+  overflow: hidden;
+}
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Force app to fill entire viewport */
+#root,
+#__next,
+#main,
+[data-expo-router-root],
+[data-expo-router-root] > div {
+  width: 100% !important;
+  height: 100% !important;
+  max-width: 100% !important;
+  min-height: 100vh !important;
+  background-color: #0f1f1f !important;
+}
+
+/* Override any Expo default container styles */
+div[style*="max-width"] {
+  max-width: 100% !important;
+  width: 100% !important;
+}
+
+/* Prevent white flash on load */
+* {
+  box-sizing: border-box;
+}
+
+/* Ensure all nested containers fill width */
+body > div,
+body > div > div,
+body > div > div > div {
+  width: 100% !important;
+  max-width: 100% !important;
+}
+

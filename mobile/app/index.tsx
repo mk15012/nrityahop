@@ -1,15 +1,53 @@
-import { useEffect } from "react";
-import { View, Text, StyleSheet, Image, Pressable } from "react-native";
+import { View, Text, StyleSheet, Pressable, SafeAreaView, StatusBar, Platform, Image, ActivityIndicator } from "react-native";
 import { useRouter } from "expo-router";
 import { LinearGradient } from "expo-linear-gradient";
 import { Ionicons } from "@expo/vector-icons";
 import { Colors } from "@/constants/Colors";
+import { useEffect, useState } from "react";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+
+// Import logo
+const logo = require("../assets/logo.png");
 
 export default function WelcomeScreen() {
   const router = useRouter();
+  const [isLoading, setIsLoading] = useState(true);
+
+  // Check if user is already logged in
+  useEffect(() => {
+    const checkAuth = async () => {
+      try {
+        const token = await AsyncStorage.getItem("token");
+        const user = await AsyncStorage.getItem("user");
+        
+        if (token && user) {
+          // User is logged in, redirect to home
+          router.replace("/(tabs)");
+        } else {
+          setIsLoading(false);
+        }
+      } catch (error) {
+        console.error("Error checking auth:", error);
+        setIsLoading(false);
+      }
+    };
+
+    checkAuth();
+  }, []);
+
+  // Show loading while checking auth
+  if (isLoading) {
+    return (
+      <View style={[styles.container, styles.loadingContainer]}>
+        <ActivityIndicator size="large" color={Colors.primary[400]} />
+      </View>
+    );
+  }
 
   return (
-    <View style={styles.container}>
+    <SafeAreaView style={styles.safeArea}>
+      <StatusBar barStyle="light-content" backgroundColor={Colors.background.default} />
+      <View style={styles.container}>
       {/* Background Gradient */}
       <LinearGradient
         colors={[Colors.background.light, Colors.background.default, Colors.background.dark]}
@@ -24,9 +62,11 @@ export default function WelcomeScreen() {
       <View style={styles.content}>
         {/* Logo */}
         <View style={styles.logoContainer}>
-          <View style={styles.logoCircle}>
-            <Text style={styles.logoText}>न</Text>
-          </View>
+          <Image 
+            source={logo} 
+            style={styles.logoImage}
+            resizeMode="contain"
+          />
           <View style={styles.logoTextContainer}>
             <Text style={styles.brandName}>
               <Text style={styles.brandWhite}>Nritya </Text>
@@ -47,12 +87,12 @@ export default function WelcomeScreen() {
           </Text>
         </View>
 
-        {/* Stats */}
+        {/* Stats - matching NrityaHop website */}
         <View style={styles.statsContainer}>
           {[
             { value: "10+", label: "Dance Styles" },
-            { value: "500+", label: "Students" },
-            { value: "5+", label: "Years" },
+            { value: "2500+", label: "Students" },
+            { value: "7+", label: "Years" },
           ].map((stat, index) => (
             <View key={index} style={styles.statItem}>
               <Text style={styles.statValue}>{stat.value}</Text>
@@ -61,7 +101,7 @@ export default function WelcomeScreen() {
           ))}
         </View>
 
-        {/* Buttons */}
+        {/* Button */}
         <View style={styles.buttonContainer}>
           <Pressable
             style={styles.primaryButton}
@@ -70,22 +110,25 @@ export default function WelcomeScreen() {
             <Text style={styles.primaryButtonText}>Get Started</Text>
             <Ionicons name="arrow-forward" size={20} color={Colors.background.default} />
           </Pressable>
-
-          <Pressable
-            style={styles.secondaryButton}
-            onPress={() => router.push("/(tabs)")}
-          >
-            <Text style={styles.secondaryButtonText}>Explore as Guest</Text>
-          </Pressable>
         </View>
       </View>
     </View>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
+  safeArea: {
+    flex: 1,
+    backgroundColor: Colors.background.default,
+  },
   container: {
     flex: 1,
+    backgroundColor: Colors.background.default,
+  },
+  loadingContainer: {
+    justifyContent: "center",
+    alignItems: "center",
   },
   circle: {
     position: "absolute",
@@ -109,27 +152,19 @@ const styles = StyleSheet.create({
   content: {
     flex: 1,
     paddingHorizontal: 24,
-    paddingTop: 60,
-    paddingBottom: 40,
-    justifyContent: "space-between",
+    paddingTop: 16,
+    paddingBottom: 24,
+    justifyContent: "flex-start",
   },
   logoContainer: {
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
   },
-  logoCircle: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    backgroundColor: Colors.primary[400],
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  logoText: {
-    fontSize: 24,
-    fontWeight: "bold",
-    color: Colors.background.default,
+  logoImage: {
+    width: 50,
+    height: 50,
+    borderRadius: 25,
   },
   logoTextContainer: {},
   brandName: {
@@ -148,7 +183,8 @@ const styles = StyleSheet.create({
     letterSpacing: 2,
   },
   heroSection: {
-    marginTop: 60,
+    marginTop: 40,
+    flex: 1,
   },
   heroTitle: {
     fontSize: 42,
@@ -169,7 +205,8 @@ const styles = StyleSheet.create({
   statsContainer: {
     flexDirection: "row",
     justifyContent: "space-around",
-    paddingVertical: 24,
+    paddingVertical: 16,
+    marginBottom: 16,
   },
   statItem: {
     alignItems: "center",
@@ -200,19 +237,6 @@ const styles = StyleSheet.create({
     color: Colors.background.default,
     fontSize: 16,
     fontWeight: "600",
-  },
-  secondaryButton: {
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.2)",
-    paddingVertical: 18,
-    borderRadius: 16,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  secondaryButtonText: {
-    color: Colors.text.secondary,
-    fontSize: 16,
-    fontWeight: "500",
   },
 });
 

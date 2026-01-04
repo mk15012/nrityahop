@@ -279,8 +279,8 @@ export default function Navbar() {
                 <span>+91 7977580785</span>
               </a>
             
-            {/* Auth & CTA */}
-            <div className="flex gap-3 mt-2">
+              {/* Auth & CTA */}
+              <div className="flex gap-3 mt-2">
               {user ? (
                 <>
                   <Link
@@ -321,7 +321,7 @@ export default function Navbar() {
                   </Link>
                 </>
               )}
-            </div>
+              </div>
             </div>
           </div>
         )}

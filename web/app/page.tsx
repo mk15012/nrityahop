@@ -46,9 +46,9 @@ const staggerContainer = {
 
 // Stats data
 const stats = [
-  { number: "10+", label: "Dance Styles" },
-  { number: "500+", label: "Happy Students" },
-  { number: "5+", label: "Years Experience" },
+  { number: "7+", label: "Years Experience" },
+  { number: "2500+", label: "Students Trained" },
+  { number: "5000+", label: "Sessions Conducted" },
 ];
 
 // Classes data - featuring Indian dance styles with local images

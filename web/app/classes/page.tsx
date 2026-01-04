@@ -103,6 +103,30 @@ const classes = [
     categoryColor: "bg-cyan-500/20 text-cyan-300",
     ageColor: "bg-white/10 text-white/80",
   },
+  {
+    id: "bollyhop",
+    title: "BollyHop",
+    category: "Fusion",
+    ageGroup: "All Ages",
+    description:
+      "The perfect fusion of Bollywood swag and Hip-Hop groove! A high-energy dance style that combines the best of both worlds.",
+    level: "All Levels",
+    image: "/images/nrityahop/workshop-2.jpg",
+    categoryColor: "bg-orange-500/20 text-orange-300",
+    ageColor: "bg-white/10 text-white/80",
+  },
+  {
+    id: "contemporary",
+    title: "Contemporary",
+    category: "Modern",
+    ageGroup: "12+ Years",
+    description:
+      "Explore fluid movements and emotional expression through contemporary dance. A blend of ballet, jazz, and lyrical styles.",
+    level: "Intermediate to Advanced",
+    image: "/images/nrityahop/workshop-6.jpg",
+    categoryColor: "bg-teal-500/20 text-teal-300",
+    ageColor: "bg-white/10 text-white/80",
+  },
 ];
 
 // Animation variants
@@ -201,18 +225,26 @@ export default function ClassesPage() {
                     {classItem.description}
                   </p>
 
-                  {/* Level & Learn More */}
+                  {/* Level & Actions */}
                   <div className="flex items-center justify-between pt-4 border-t border-white/10">
                     <span className="text-white/40 text-sm">
                       {classItem.level}
                     </span>
-                    <Link
-                      href={`/classes/${classItem.id}`}
-                      className="inline-flex items-center gap-2 text-primary-400 text-sm font-medium hover:gap-3 transition-all"
-                    >
-                      Learn More
-                      <ArrowRight size={16} />
-                    </Link>
+                    <div className="flex items-center gap-4">
+                      <Link
+                        href={`/contact?class=${encodeURIComponent(classItem.title)}`}
+                        className="inline-flex items-center gap-1 text-white/60 text-sm font-medium hover:text-white transition-colors"
+                      >
+                        Book Trial
+                      </Link>
+                      <Link
+                        href={`/classes/${classItem.id}`}
+                        className="inline-flex items-center gap-2 text-primary-400 text-sm font-medium hover:gap-3 transition-all"
+                      >
+                        Learn More
+                        <ArrowRight size={16} />
+                      </Link>
+                    </div>
                   </div>
                 </div>
               </motion.div>

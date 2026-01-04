@@ -71,7 +71,7 @@ router.get("/", authorize("ADMIN"), async (req: Request, res: Response) => {
 
 router.get("/:id", async (req: Request, res: Response) => {
   try {
-    const { id } = req.params;
+    const id = parseInt(req.params.id);
 
     // Only admin can view other users
     if (req.user!.role !== "ADMIN" && req.user!.id !== id) {
@@ -133,7 +133,7 @@ router.put(
         return res.status(400).json({ errors: errors.array() });
       }
 
-      const { id } = req.params;
+      const id = parseInt(req.params.id);
 
       // Only admin can update other users
       if (req.user!.role !== "ADMIN" && req.user!.id !== id) {
@@ -191,7 +191,7 @@ router.put(
 
 router.delete("/:id", authorize("ADMIN"), async (req: Request, res: Response) => {
   try {
-    const { id } = req.params;
+    const id = parseInt(req.params.id);
 
     await prisma.user.delete({
       where: { id },

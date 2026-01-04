@@ -1,11 +1,13 @@
 import jwt from "jsonwebtoken";
-import { UserRole } from "@prisma/client";
 
 const JWT_SECRET = process.env.JWT_SECRET || "your-super-secret-key-change-in-production";
 const JWT_EXPIRES_IN = process.env.JWT_EXPIRES_IN || "7d";
 
+// Valid user roles (since we're using strings instead of enums in the schema)
+type UserRole = "ADMIN" | "INSTRUCTOR" | "STUDENT" | "STAFF";
+
 export interface JWTPayload {
-  userId: string;
+  userId: number;
   email: string;
   role: UserRole;
 }

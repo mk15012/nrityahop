@@ -38,7 +38,7 @@ router.get("/", async (req: Request, res: Response) => {
 
     const where: any = { isActive: true };
 
-    if (styleId) where.danceStyleId = styleId;
+    if (styleId) where.danceStyleId = parseInt(styleId as string);
     if (level) where.level = level;
     if (ageGroup) where.ageGroup = ageGroup;
 
@@ -78,7 +78,7 @@ router.get("/", async (req: Request, res: Response) => {
 
 router.get("/:id", async (req: Request, res: Response) => {
   try {
-    const { id } = req.params;
+    const id = parseInt(req.params.id);
 
     const classData = await prisma.class.findUnique({
       where: { id },
@@ -140,7 +140,7 @@ router.post(
       const classData = await prisma.class.create({
         data: {
           name,
-          danceStyleId,
+          danceStyleId: parseInt(danceStyleId),
           description,
           level,
           ageGroup,
@@ -169,7 +169,7 @@ router.put(
   authorize("ADMIN"),
   async (req: Request, res: Response) => {
     try {
-      const { id } = req.params;
+      const id = parseInt(req.params.id);
       const { name, description, level, ageGroup, duration, isActive } = req.body;
 
       const classData = await prisma.class.update({

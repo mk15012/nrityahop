@@ -15,8 +15,8 @@ router.get("/", async (req: Request, res: Response) => {
 
     const where: any = { isActive: true };
 
-    if (classId) where.classId = classId;
-    if (instructorId) where.instructorId = instructorId;
+    if (classId) where.classId = parseInt(classId as string);
+    if (instructorId) where.instructorId = parseInt(instructorId as string);
     if (day) where.days = { has: day };
 
     const batches = await prisma.batch.findMany({
@@ -52,7 +52,7 @@ router.get("/", async (req: Request, res: Response) => {
 
 router.get("/:id", async (req: Request, res: Response) => {
   try {
-    const { id } = req.params;
+    const id = parseInt(req.params.id);
 
     const batch = await prisma.batch.findUnique({
       where: { id },
@@ -94,6 +94,38 @@ router.get("/:id", async (req: Request, res: Response) => {
 });
 
 // ============================================
+// GET BATCH ENROLLMENTS
+// ============================================
+
+router.get("/:id/enrollments", authenticate, async (req: Request, res: Response) => {
+  try {
+    const id = parseInt(req.params.id);
+
+    const enrollments = await prisma.enrollment.findMany({
+      where: {
+        batchId: id,
+        status: "ACTIVE",
+      },
+      include: {
+        student: {
+          include: {
+            user: {
+              select: { firstName: true, lastName: true, email: true, phone: true, profileImage: true },
+            },
+          },
+        },
+      },
+      orderBy: { createdAt: "desc" },
+    });
+
+    res.json({ enrollments });
+  } catch (error) {
+    console.error("Get batch enrollments error:", error);
+    res.status(500).json({ error: "Failed to get enrollments" });
+  }
+});
+
+// ============================================
 // CREATE BATCH (Admin only)
 // ============================================
 
@@ -122,9 +154,9 @@ router.post(
       const batch = await prisma.batch.create({
         data: {
           name,
-          classId,
-          instructorId,
-          days,
+          classId: parseInt(classId),
+          instructorId: parseInt(instructorId),
+          days: JSON.stringify(days),
           startTime,
           endTime,
           maxStudents: maxStudents || 15,
@@ -167,8 +199,8 @@ router.post(
         return res.status(400).json({ errors: errors.array() });
       }
 
-      const { id } = req.params;
-      const { studentId } = req.body;
+      const id = parseInt(req.params.id);
+      const studentId = parseInt(req.body.studentId);
 
       // Check if already enrolled
       const existing = await prisma.enrollment.findUnique({
@@ -204,7 +236,7 @@ router.post(
 
       const enrollment = await prisma.enrollment.create({
         data: {
-          studentId,
+          studentId: studentId,
           batchId: id,
         },
         include: {
@@ -223,6 +255,92 @@ router.post(
     } catch (error) {
       console.error("Enroll student error:", error);
       res.status(500).json({ error: "Failed to enroll student" });
+    }
+  }
+);
+
+// ============================================
+// UPDATE BATCH (Admin only)
+// ============================================
+
+router.put(
+  "/:id",
+  authenticate,
+  authorize("ADMIN"),
+  async (req: Request, res: Response) => {
+    try {
+      const id = parseInt(req.params.id);
+      const { name, classId, instructorId, days, startTime, endTime, maxStudents, monthlyFee, isActive } = req.body;
+
+      const updateData: any = {};
+      if (name !== undefined) updateData.name = name;
+      if (classId !== undefined) updateData.classId = parseInt(classId);
+      if (instructorId !== undefined) updateData.instructorId = parseInt(instructorId);
+      if (days !== undefined) updateData.days = JSON.stringify(days);
+      if (startTime !== undefined) updateData.startTime = startTime;
+      if (endTime !== undefined) updateData.endTime = endTime;
+      if (maxStudents !== undefined) updateData.maxStudents = maxStudents;
+      if (monthlyFee !== undefined) updateData.monthlyFee = monthlyFee;
+      if (isActive !== undefined) updateData.isActive = isActive;
+
+      const batch = await prisma.batch.update({
+        where: { id },
+        data: updateData,
+        include: {
+          class: { include: { danceStyle: true } },
+          instructor: {
+            include: {
+              user: { select: { firstName: true, lastName: true } },
+            },
+          },
+        },
+      });
+
+      res.json({ message: "Batch updated successfully", batch });
+    } catch (error) {
+      console.error("Update batch error:", error);
+      res.status(500).json({ error: "Failed to update batch" });
+    }
+  }
+);
+
+// ============================================
+// DELETE BATCH (Admin only)
+// ============================================
+
+router.delete(
+  "/:id",
+  authenticate,
+  authorize("ADMIN"),
+  async (req: Request, res: Response) => {
+    try {
+      const id = parseInt(req.params.id);
+
+      // Check if batch has enrollments
+      const batch = await prisma.batch.findUnique({
+        where: { id },
+        include: { _count: { select: { enrollments: true } } },
+      });
+
+      if (!batch) {
+        return res.status(404).json({ error: "Batch not found" });
+      }
+
+      if (batch._count.enrollments > 0) {
+        // Soft delete - just mark as inactive
+        await prisma.batch.update({
+          where: { id },
+          data: { isActive: false },
+        });
+        return res.json({ message: "Batch deactivated (has enrollments)" });
+      }
+
+      // Hard delete if no enrollments
+      await prisma.batch.delete({ where: { id } });
+      res.json({ message: "Batch deleted successfully" });
+    } catch (error) {
+      console.error("Delete batch error:", error);
+      res.status(500).json({ error: "Failed to delete batch" });
     }
   }
 );
@@ -262,8 +380,11 @@ router.get("/schedule/weekly", async (req: Request, res: Response) => {
     };
 
     batches.forEach((batch) => {
-      batch.days.forEach((day) => {
-        schedule[day].push(batch);
+      const daysArray = typeof batch.days === "string" ? JSON.parse(batch.days) : batch.days || [];
+      daysArray.forEach((day: string) => {
+        if (schedule[day]) {
+          schedule[day].push(batch);
+        }
       });
     });
 

@@ -1,10 +1,13 @@
 import { Tabs } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
+import { View } from "react-native";
 import { Colors } from "@/constants/Colors";
 
 export default function TabLayout() {
   return (
+    <View style={{ flex: 1, backgroundColor: Colors.background.default }}>
     <Tabs
+      sceneContainerStyle={{ backgroundColor: Colors.background.default }}
       screenOptions={{
         headerShown: false,
         tabBarStyle: {
@@ -42,11 +45,20 @@ export default function TabLayout() {
         }}
       />
       <Tabs.Screen
+        name="explore"
+        options={{
+          title: "Explore",
+          tabBarIcon: ({ color, size }) => (
+            <Ionicons name="compass" size={size} color={color} />
+          ),
+        }}
+      />
+      <Tabs.Screen
         name="attendance"
         options={{
           title: "Attendance",
           tabBarIcon: ({ color, size }) => (
-            <Ionicons name="qr-code" size={size} color={color} />
+            <Ionicons name="checkmark-done" size={size} color={color} />
           ),
         }}
       />
@@ -69,6 +81,7 @@ export default function TabLayout() {
         }}
       />
     </Tabs>
+    </View>
   );
 }
 

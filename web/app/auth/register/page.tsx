@@ -58,8 +58,8 @@ export default function RegisterPage() {
       <div className="hidden lg:flex lg:w-1/2 relative overflow-hidden">
         {/* Background Image */}
         <Image
-          src="https://images.unsplash.com/photo-1547153760-18fc86324498?q=80&w=1200&auto=format&fit=crop"
-          alt="Hip-hop dancers"
+          src="/images/hero/hero-3.jpg"
+          alt="Dancers"
           fill
           className="object-cover"
           priority
@@ -70,9 +70,13 @@ export default function RegisterPage() {
         <div className="relative z-10 flex flex-col justify-between p-12">
           {/* Logo */}
           <Link href="/" className="flex items-center gap-3">
-            <div className="w-12 h-12 rounded-full bg-primary-400 flex items-center justify-center">
-              <span className="text-background font-bold text-2xl">न</span>
-            </div>
+            <Image
+              src="/images/logo.png"
+              alt="Nritya Hop"
+              width={56}
+              height={56}
+              className="rounded-full"
+            />
             <div className="flex flex-col">
               <span className="text-2xl font-serif">
                 <span className="text-white">Nritya</span>{" "}
@@ -135,27 +139,32 @@ export default function RegisterPage() {
       </div>
 
       {/* Right Side - Registration Form */}
-      <div className="w-full lg:w-1/2 flex items-center justify-center p-8 bg-background overflow-y-auto">
-        <motion.div
-          initial={{ opacity: 0, x: 20 }}
-          animate={{ opacity: 1, x: 0 }}
-          transition={{ duration: 0.5 }}
-          className="w-full max-w-md"
-        >
-          {/* Mobile Logo */}
-          <div className="lg:hidden mb-8 text-center">
-            <Link href="/" className="inline-flex items-center gap-3">
-              <div className="w-11 h-11 rounded-full bg-primary-400 flex items-center justify-center">
-                <span className="text-background font-bold text-xl">न</span>
-              </div>
-              <span className="text-xl font-serif">
-                <span className="text-white">Nritya</span>{" "}
-                <span className="text-primary-400">Hop</span>
-              </span>
+      <div className="w-full lg:w-1/2 flex flex-col bg-background">
+        {/* Top Nav Links */}
+        <div className="flex items-center justify-end px-8 py-4 border-b border-white/5">
+          <nav className="flex items-center gap-6">
+            <Link href="/" className="text-sm text-white/60 hover:text-white transition-colors">Home</Link>
+            <Link href="/about" className="text-sm text-white/60 hover:text-white transition-colors">About</Link>
+            <Link href="/classes" className="text-sm text-white/60 hover:text-white transition-colors">Classes</Link>
+            <Link href="/contact" className="text-sm text-white/60 hover:text-white transition-colors">Contact</Link>
+            <Link
+              href="/auth/login"
+              className="px-4 py-2 text-sm text-primary-400 border border-primary-400/30 rounded-lg hover:bg-primary-400/10 transition-colors"
+            >
+              Sign In
             </Link>
-          </div>
+          </nav>
+        </div>
 
-          {/* Progress Steps */}
+        {/* Form Container */}
+        <div className="flex-1 flex items-center justify-center p-8 overflow-y-auto">
+          <motion.div
+            initial={{ opacity: 0, x: 20 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ duration: 0.5 }}
+            className="w-full max-w-md"
+          >
+            {/* Progress Steps */}
           <div className="flex items-center justify-center gap-2 mb-8">
             {[1, 2, 3].map((s) => (
               <div
@@ -426,21 +435,14 @@ export default function RegisterPage() {
           </form>
 
           {/* Sign In Link */}
-          <p className="text-center mt-8 text-white/60">
-            Already have an account?{" "}
-            <Link href="/auth/login" className="text-primary-400 hover:text-primary-300">
-              Sign in
-            </Link>
-          </p>
-
-          {/* Back to Home */}
-          <Link
-            href="/"
-            className="flex items-center justify-center gap-2 mt-6 text-white/40 hover:text-white/60 text-sm"
-          >
-            ← Back to website
-          </Link>
-        </motion.div>
+            <p className="text-center mt-8 text-white/60">
+              Already have an account?{" "}
+              <Link href="/auth/login" className="text-primary-400 hover:text-primary-300">
+                Sign in
+              </Link>
+            </p>
+          </motion.div>
+        </div>
       </div>
     </div>
   );

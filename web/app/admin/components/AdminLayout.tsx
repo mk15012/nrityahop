@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -15,9 +15,11 @@ import {
   Settings,
   LogOut,
   Menu,
-  X,
   Bell,
   Search,
+  User,
+  ChevronDown,
+  Key,
 } from "lucide-react";
 
 const sidebarItems = [
@@ -33,15 +35,87 @@ const sidebarItems = [
   { icon: Settings, label: "Settings", href: "/admin/settings" },
 ];
 
+interface UserData {
+  id: string;
+  email: string;
+  firstName: string;
+  lastName: string;
+  role: string;
+}
+
 interface AdminLayoutProps {
   children: React.ReactNode;
   title?: string;
   currentPath: string;
 }
 
+interface Notification {
+  id: number;
+  type: string;
+  title: string;
+  message: string;
+  time: string;
+  read: boolean;
+}
+
 export default function AdminLayout({ children, title, currentPath }: AdminLayoutProps) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [userMenuOpen, setUserMenuOpen] = useState(false);
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [notifications, setNotifications] = useState<Notification[]>([]);
+  const [unreadCount, setUnreadCount] = useState(0);
+  const [user, setUser] = useState<UserData | null>(null);
   const router = useRouter();
+
+  useEffect(() => {
+    const userData = localStorage.getItem("user");
+    if (userData) {
+      try {
+        setUser(JSON.parse(userData));
+      } catch {
+        setUser(null);
+      }
+    }
+
+    // Fetch notifications from API
+    const fetchNotifications = async () => {
+      try {
+        const token = localStorage.getItem("token");
+        if (!token) return;
+
+        const response = await fetch("http://localhost:5000/api/notifications?limit=5", {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        if (response.ok) {
+          const data = await response.json();
+          setNotifications(data.notifications || []);
+          setUnreadCount(data.unreadCount || 0);
+        }
+      } catch (error) {
+        console.error("Error fetching notifications:", error);
+      }
+    };
+
+    fetchNotifications();
+  }, []);
+
+  // Close dropdowns when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      const target = event.target as HTMLElement;
+      if (!target.closest("#user-dropdown-container")) {
+        setUserMenuOpen(false);
+      }
+      if (!target.closest("#notifications-container")) {
+        setNotificationsOpen(false);
+      }
+    };
+    
+    if (userMenuOpen || notificationsOpen) {
+      document.addEventListener("click", handleClickOutside);
+      return () => document.removeEventListener("click", handleClickOutside);
+    }
+  }, [userMenuOpen, notificationsOpen]);
 
   const handleLogout = () => {
     localStorage.removeItem("token");
@@ -96,26 +170,6 @@ export default function AdminLayout({ children, title, currentPath }: AdminLayou
               );
             })}
           </nav>
-
-          {/* User Section */}
-          <div className="p-4 border-t border-white/5">
-            <div className="flex items-center gap-3 p-3 rounded-xl bg-background-light">
-              <div className="w-10 h-10 rounded-full bg-gradient-to-br from-primary-400 to-primary-600 flex items-center justify-center">
-                <span className="text-background font-medium">A</span>
-              </div>
-              <div className="flex-1 min-w-0">
-                <p className="text-white text-sm font-medium truncate">Admin</p>
-                <p className="text-white/40 text-xs">Administrator</p>
-              </div>
-              <button 
-                onClick={handleLogout}
-                className="p-2 hover:bg-white/5 rounded-lg"
-                title="Logout"
-              >
-                <LogOut size={16} className="text-white/40 hover:text-red-400" />
-              </button>
-            </div>
-          </div>
         </div>
       </aside>
 
@@ -154,11 +208,173 @@ export default function AdminLayout({ children, title, currentPath }: AdminLayou
                 />
               </div>
             </div>
+            
+            {/* Right side - Notifications & User */}
             <div className="flex items-center gap-3">
-              <button className="relative p-2 hover:bg-white/5 rounded-lg">
-                <Bell size={20} className="text-white/60" />
-                <span className="absolute top-1 right-1 w-2 h-2 bg-red-500 rounded-full" />
-              </button>
+              {/* Notifications */}
+              <div id="notifications-container" className="relative">
+                <button 
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setNotificationsOpen(!notificationsOpen);
+                    setUserMenuOpen(false);
+                  }}
+                  className="relative p-2 hover:bg-white/5 rounded-lg"
+                >
+                  <Bell size={20} className="text-white/60" />
+                  {unreadCount > 0 && (
+                    <span className="absolute top-1 right-1 w-4 h-4 bg-red-500 rounded-full text-[10px] text-white flex items-center justify-center font-medium">
+                      {unreadCount}
+                    </span>
+                  )}
+                </button>
+                
+                {/* Notifications Dropdown */}
+                {notificationsOpen && (
+                  <div className="absolute right-0 top-full mt-2 w-80 bg-background-card border border-white/10 rounded-xl shadow-xl overflow-hidden z-50">
+                    <div className="px-4 py-3 border-b border-white/10 flex items-center justify-between">
+                      <h3 className="text-white font-medium">Notifications</h3>
+                      {unreadCount > 0 && (
+                        <button 
+                          onClick={async () => {
+                            try {
+                              const token = localStorage.getItem("token");
+                              await fetch("http://localhost:5000/api/notifications/read-all", {
+                                method: "PATCH",
+                                headers: { Authorization: `Bearer ${token}` },
+                              });
+                              setNotifications(notifications.map(n => ({ ...n, read: true })));
+                              setUnreadCount(0);
+                            } catch (error) {
+                              console.error("Error marking all as read:", error);
+                            }
+                          }}
+                          className="text-primary-400 text-xs hover:underline"
+                        >
+                          Mark all as read
+                        </button>
+                      )}
+                    </div>
+                    <div className="max-h-80 overflow-y-auto">
+                      {notifications.map((notif) => (
+                        <div 
+                          key={notif.id} 
+                          className={`px-4 py-3 border-b border-white/5 hover:bg-white/5 cursor-pointer transition-colors ${
+                            !notif.read ? "bg-primary-400/5" : ""
+                          }`}
+                          onClick={async () => {
+                            if (!notif.read) {
+                              try {
+                                const token = localStorage.getItem("token");
+                                await fetch(`http://localhost:5000/api/notifications/${notif.id}/read`, {
+                                  method: "PATCH",
+                                  headers: { Authorization: `Bearer ${token}` },
+                                });
+                                setNotifications(notifications.map(n => 
+                                  n.id === notif.id ? { ...n, read: true } : n
+                                ));
+                                setUnreadCount(prev => Math.max(0, prev - 1));
+                              } catch (error) {
+                                console.error("Error marking as read:", error);
+                              }
+                            }
+                          }}
+                        >
+                          <div className="flex items-start gap-3">
+                            <div className={`w-2 h-2 rounded-full mt-2 flex-shrink-0 ${
+                              !notif.read ? "bg-primary-400" : "bg-transparent"
+                            }`} />
+                            <div className="flex-1 min-w-0">
+                              <p className="text-white text-sm font-medium">{notif.title}</p>
+                              <p className="text-white/60 text-xs mt-0.5 line-clamp-2">{notif.message}</p>
+                              <p className="text-white/40 text-xs mt-1">{notif.time}</p>
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                    <div className="px-4 py-3 border-t border-white/10">
+                      <button className="w-full text-center text-primary-400 text-sm hover:underline">
+                        View all notifications
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+              
+              {/* User Dropdown */}
+              <div id="user-dropdown-container" className="relative">
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setUserMenuOpen(!userMenuOpen);
+                  }}
+                  className="flex items-center gap-2 px-3 py-1.5 hover:bg-white/5 rounded-xl transition-all"
+                >
+                  <div className="w-8 h-8 rounded-full bg-gradient-to-br from-primary-400 to-primary-600 flex items-center justify-center">
+                    <span className="text-background font-medium text-sm">
+                      {user?.firstName?.[0] || "A"}
+                    </span>
+                  </div>
+                  <div className="hidden sm:block text-left">
+                    <p className="text-white text-sm font-medium">
+                      {user?.firstName || "Admin"}
+                    </p>
+                    <p className="text-white/40 text-xs">Administrator</p>
+                  </div>
+                  <ChevronDown size={16} className={`text-white/40 transition-transform ${userMenuOpen ? "rotate-180" : ""}`} />
+                </button>
+                
+                {/* Dropdown Menu */}
+                {userMenuOpen && (
+                  <div className="absolute right-0 top-full mt-2 w-56 bg-background-card border border-white/10 rounded-xl shadow-xl overflow-hidden z-50">
+                    {/* User Info */}
+                    <div className="px-4 py-3 border-b border-white/10">
+                      <p className="text-white font-medium">{user?.firstName} {user?.lastName}</p>
+                      <p className="text-white/50 text-sm truncate">{user?.email}</p>
+                    </div>
+                    
+                    {/* Menu Items */}
+                    <div className="py-2">
+                      <Link
+                        href="/admin/settings"
+                        onClick={() => setUserMenuOpen(false)}
+                        className="flex items-center gap-3 px-4 py-2.5 text-white/70 hover:text-white hover:bg-white/5 transition-colors"
+                      >
+                        <User size={18} />
+                        <span className="text-sm">My Profile</span>
+                      </Link>
+                      <Link
+                        href="/admin/change-password"
+                        onClick={() => setUserMenuOpen(false)}
+                        className="flex items-center gap-3 px-4 py-2.5 text-white/70 hover:text-white hover:bg-white/5 transition-colors"
+                      >
+                        <Key size={18} />
+                        <span className="text-sm">Change Password</span>
+                      </Link>
+                      <Link
+                        href="/admin/settings"
+                        onClick={() => setUserMenuOpen(false)}
+                        className="flex items-center gap-3 px-4 py-2.5 text-white/70 hover:text-white hover:bg-white/5 transition-colors"
+                      >
+                        <Settings size={18} />
+                        <span className="text-sm">Settings</span>
+                      </Link>
+                    </div>
+                    
+                    {/* Logout */}
+                    <div className="border-t border-white/10 py-2">
+                      <button
+                        onClick={handleLogout}
+                        className="w-full flex items-center gap-3 px-4 py-2.5 text-red-400 hover:bg-red-500/10 transition-colors"
+                      >
+                        <LogOut size={18} />
+                        <span className="text-sm">Logout</span>
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
             </div>
           </div>
         </header>
@@ -171,4 +387,3 @@ export default function AdminLayout({ children, title, currentPath }: AdminLayou
     </div>
   );
 }
-

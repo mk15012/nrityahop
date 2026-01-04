@@ -108,6 +108,95 @@ router.get("/admin", authorize("ADMIN"), async (req: Request, res: Response) => 
       }),
     ]);
 
+    // Get today's classes (batches scheduled for today)
+    const dayOfWeek = ["SUNDAY", "MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY"][new Date().getDay()];
+    
+    const todayBatches = await prisma.batch.findMany({
+      where: {
+        isActive: true,
+        days: { contains: dayOfWeek },
+      },
+      include: {
+        class: {
+          include: { danceStyle: true },
+        },
+        instructor: {
+          include: {
+            user: { select: { firstName: true, lastName: true } },
+          },
+        },
+        _count: {
+          select: { enrollments: { where: { status: "ACTIVE" } } },
+        },
+      },
+      orderBy: { startTime: "asc" },
+    });
+
+    const todayClasses = todayBatches.map((batch) => {
+      const [hours] = batch.startTime.split(":");
+      const hour = parseInt(hours);
+      const ampm = hour >= 12 ? "PM" : "AM";
+      const hour12 = hour % 12 || 12;
+      const timeStr = `${hour12}:${batch.startTime.split(":")[1]} ${ampm}`;
+      
+      return {
+        time: timeStr,
+        name: batch.class.danceStyle.name,
+        instructor: batch.instructor.user.firstName,
+        students: batch._count.enrollments,
+        status: "upcoming",
+      };
+    });
+
+    // Get recent enrollments
+    const recentEnrollmentRecords = await prisma.enrollment.findMany({
+      take: 5,
+      orderBy: { createdAt: "desc" },
+      include: {
+        student: {
+          include: {
+            user: { select: { firstName: true, lastName: true } },
+          },
+        },
+        batch: {
+          include: {
+            class: { include: { danceStyle: true } },
+          },
+        },
+      },
+    });
+
+    const recentEnrollments = recentEnrollmentRecords.map((e) => {
+      const daysDiff = Math.floor((Date.now() - new Date(e.createdAt).getTime()) / (1000 * 60 * 60 * 24));
+      let dateStr = "Today";
+      if (daysDiff === 1) dateStr = "Yesterday";
+      else if (daysDiff > 1) dateStr = `${daysDiff} days ago`;
+
+      return {
+        name: `${e.student.user.firstName} ${e.student.user.lastName}`,
+        class: e.batch.class.danceStyle.name,
+        date: dateStr,
+        avatar: e.student.user.firstName[0],
+      };
+    });
+
+    // Get pending payments (subscriptions ending soon or overdue)
+    const pendingPaymentRecords = await prisma.payment.findMany({
+      where: { status: "PENDING" },
+      take: 5,
+      include: {
+        user: { select: { firstName: true, lastName: true } },
+      },
+      orderBy: { createdAt: "desc" },
+    });
+
+    const pendingPayments = pendingPaymentRecords.map((p) => ({
+      name: `${p.user.firstName} ${p.user.lastName}`,
+      amount: p.amount,
+      dueDate: p.createdAt.toLocaleDateString("en-US", { month: "short", day: "numeric" }),
+      overdue: false,
+    }));
+
     res.json({
       students: {
         total: totalStudents,
@@ -139,6 +228,9 @@ router.get("/admin", authorize("ADMIN"), async (req: Request, res: Response) => 
       attendance: {
         today: todayAttendance,
       },
+      todayClasses,
+      recentEnrollments,
+      pendingPayments,
     });
   } catch (error) {
     console.error("Get admin dashboard error:", error);
@@ -183,7 +275,7 @@ router.get("/instructor", authorize("INSTRUCTOR"), async (req: Request, res: Res
         where: {
           instructorId: instructor.id,
           isActive: true,
-          days: { has: dayOfWeek as any },
+          days: { contains: dayOfWeek },
         },
         include: {
           class: true,
@@ -309,4 +401,5 @@ router.get("/student", async (req: Request, res: Response) => {
 });
 
 export default router;
+
 

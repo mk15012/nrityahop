@@ -1,13 +1,15 @@
 import { Request, Response, NextFunction } from "express";
-import { UserRole } from "@prisma/client";
 import { verifyToken, JWTPayload } from "../utils/jwt";
 import prisma from "../utils/prisma";
+
+// Valid user roles
+type UserRole = "ADMIN" | "INSTRUCTOR" | "STUDENT" | "STAFF";
 
 // Extend Express Request type
 declare global {
   namespace Express {
     interface Request {
-      user?: JWTPayload & { id: string };
+      user?: JWTPayload & { id: number };
     }
   }
 }
@@ -66,7 +68,7 @@ export function authorize(...allowedRoles: UserRole[]) {
       return res.status(401).json({ error: "Not authenticated" });
     }
 
-    if (!allowedRoles.includes(req.user.role)) {
+    if (!allowedRoles.includes(req.user.role as UserRole)) {
       return res.status(403).json({ error: "Access denied" });
     }
 

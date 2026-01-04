@@ -5,53 +5,208 @@ import {
   ScrollView,
   Pressable,
   SafeAreaView,
+  ActivityIndicator,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { useState, useCallback } from "react";
+import { useFocusEffect, router } from "expo-router";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Colors } from "@/constants/Colors";
 
-// Mock data
-const upcomingClasses = [
-  { id: 1, name: "Kathak", time: "5:00 PM", instructor: "Varsha", isNext: true },
-  { id: 2, name: "Bollywood", time: "6:00 PM", instructor: "Rupesh", isNext: false },
-];
+interface Notification {
+  id: number;
+  title: string;
+  message: string;
+  time: string;
+  read: boolean;
+}
 
-const quickStats = [
-  { label: "Attendance", value: "85%", icon: "checkmark-circle", color: Colors.status.success },
-  { label: "Classes", value: "12", icon: "calendar", color: Colors.status.info },
-  { label: "Due", value: "₹2K", icon: "card", color: Colors.status.warning },
-];
+interface UpcomingClass {
+  id: number;
+  name: string;
+  time: string;
+  instructor: string;
+  isNext: boolean;
+}
+
+interface DashboardData {
+  enrolledClasses: number;
+  attendancePercent: number;
+  duePayment: number;
+  upcomingClasses: { time: string; name: string; instructor: string }[];
+}
 
 export default function HomeScreen() {
+  const [userName, setUserName] = useState("Student");
+  const [showNotifications, setShowNotifications] = useState(false);
+  const [notifications, setNotifications] = useState<Notification[]>([]);
+  const [unreadCount, setUnreadCount] = useState(0);
+  const [upcomingClasses, setUpcomingClasses] = useState<UpcomingClass[]>([]);
+  const [quickStats, setQuickStats] = useState([
+    { label: "Attendance", value: "-", icon: "checkmark-circle", color: Colors.status.success },
+    { label: "Classes", value: "-", icon: "calendar", color: Colors.status.info },
+    { label: "Due", value: "-", icon: "card", color: Colors.status.warning },
+  ]);
+  const [loading, setLoading] = useState(true);
+  const [nextClass, setNextClass] = useState<{ name: string; time: string; instructor: string } | null>(null);
+  const [duePayment, setDuePayment] = useState(0);
+
+  // Load data when screen is focused
+  useFocusEffect(
+    useCallback(() => {
+      const loadData = async () => {
+        try {
+          const userData = await AsyncStorage.getItem("user");
+          const token = await AsyncStorage.getItem("token");
+          
+          if (userData) {
+            const user = JSON.parse(userData);
+            setUserName(user.firstName || "Student");
+          }
+
+          if (token) {
+            // Fetch notifications
+            const notifResponse = await fetch("http://localhost:5000/api/notifications?limit=5", {
+              headers: { Authorization: `Bearer ${token}` },
+            });
+            if (notifResponse.ok) {
+              const notifData = await notifResponse.json();
+              setNotifications(notifData.notifications || []);
+              setUnreadCount(notifData.unreadCount || 0);
+            }
+
+            // Fetch dashboard data
+            const dashResponse = await fetch("http://localhost:5000/api/students/me/dashboard", {
+              headers: { Authorization: `Bearer ${token}` },
+            });
+            if (dashResponse.ok) {
+              const dashData: DashboardData = await dashResponse.json();
+              
+              // Update stats
+              setQuickStats([
+                { label: "Attendance", value: `${dashData.attendancePercent}%`, icon: "checkmark-circle", color: Colors.status.success },
+                { label: "Classes", value: String(dashData.enrolledClasses), icon: "calendar", color: Colors.status.info },
+                { label: "Due", value: dashData.duePayment > 0 ? `₹${(dashData.duePayment / 1000).toFixed(0)}K` : "₹0", icon: "card", color: Colors.status.warning },
+              ]);
+              
+              // Update due payment
+              setDuePayment(dashData.duePayment || 0);
+
+              // Update upcoming classes
+              const classes = (dashData.upcomingClasses || []).map((cls, index) => ({
+                id: index + 1,
+                name: cls.name,
+                time: cls.time,
+                instructor: cls.instructor,
+                isNext: index === 0,
+              }));
+              setUpcomingClasses(classes);
+
+              // Set next class
+              if (classes.length > 0) {
+                setNextClass(classes[0]);
+              }
+            }
+          }
+        } catch (error) {
+          console.error("Error loading data:", error);
+        } finally {
+          setLoading(false);
+        }
+      };
+      
+      loadData();
+    }, [])
+  );
+
   return (
     <SafeAreaView style={styles.container}>
-      <ScrollView contentContainerStyle={styles.scrollContent}>
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.scrollContent}>
         {/* Header */}
         <View style={styles.header}>
           <View>
             <Text style={styles.greeting}>Welcome back,</Text>
-            <Text style={styles.userName}>Priya! 👋</Text>
+            <Text style={styles.userName}>{userName}! 👋</Text>
           </View>
-          <Pressable style={styles.notificationButton}>
+          <Pressable 
+            style={styles.notificationButton}
+            onPress={() => setShowNotifications(!showNotifications)}
+          >
             <Ionicons name="notifications-outline" size={24} color={Colors.text.primary} />
-            <View style={styles.notificationBadge} />
+            {unreadCount > 0 && (
+              <View style={styles.notificationBadge} />
+            )}
           </Pressable>
         </View>
 
-        {/* Next Class Card */}
-        <View style={styles.nextClassCard}>
-          <View style={styles.nextClassHeader}>
-            <View style={styles.nextClassBadge}>
-              <Text style={styles.nextClassBadgeText}>NEXT CLASS</Text>
+        {/* Notifications Dropdown */}
+        {showNotifications && (
+          <View style={styles.notificationsDropdown}>
+            <View style={styles.notificationsHeader}>
+              <Text style={styles.notificationsTitle}>Notifications</Text>
+              <Pressable onPress={() => setShowNotifications(false)}>
+                <Ionicons name="close" size={20} color={Colors.text.secondary} />
+              </Pressable>
             </View>
-            <Text style={styles.nextClassTime}>Today, 5:00 PM</Text>
+            {notifications.length === 0 ? (
+              <View style={styles.notificationItem}>
+                <Text style={styles.notificationMessage}>No notifications</Text>
+              </View>
+            ) : (
+              notifications.map((notification) => (
+                <Pressable 
+                  key={notification.id} 
+                  style={[styles.notificationItem, !notification.read && styles.notificationUnread]}
+                  onPress={() => setShowNotifications(false)}
+                >
+                  {!notification.read && <View style={styles.notificationDot} />}
+                  <View style={styles.notificationContent}>
+                    <Text style={styles.notificationMessage}>{notification.title}</Text>
+                    <Text style={styles.notificationTime}>{notification.time}</Text>
+                  </View>
+                </Pressable>
+              ))
+            )}
           </View>
-          <Text style={styles.nextClassName}>Kathak</Text>
-          <Text style={styles.nextClassInstructor}>with Varsha • Studio A</Text>
-          <Pressable style={styles.nextClassButton}>
-            <Text style={styles.nextClassButtonText}>Mark Attendance</Text>
-            <Ionicons name="qr-code" size={18} color={Colors.background.default} />
-          </Pressable>
-        </View>
+        )}
+
+        {/* Next Class Card */}
+        {nextClass ? (
+          <View style={styles.nextClassCard}>
+            <View style={styles.nextClassHeader}>
+              <View style={styles.nextClassBadge}>
+                <Text style={styles.nextClassBadgeText}>NEXT CLASS</Text>
+              </View>
+              <Text style={styles.nextClassTime}>Today, {nextClass.time}</Text>
+            </View>
+            <Text style={styles.nextClassName}>{nextClass.name}</Text>
+            <Text style={styles.nextClassInstructor}>with {nextClass.instructor} • Studio A</Text>
+            <Pressable 
+              style={styles.nextClassButton}
+              onPress={() => router.push("/classes")}
+            >
+              <Text style={styles.nextClassButtonText}>View Details</Text>
+              <Ionicons name="arrow-forward" size={18} color={Colors.background.default} />
+            </Pressable>
+          </View>
+        ) : (
+          <View style={styles.nextClassCard}>
+            <View style={styles.nextClassHeader}>
+              <View style={styles.nextClassBadge}>
+                <Text style={styles.nextClassBadgeText}>NO CLASSES TODAY</Text>
+              </View>
+            </View>
+            <Text style={styles.nextClassName}>Enjoy your day off!</Text>
+            <Text style={styles.nextClassInstructor}>Check the schedule for upcoming classes</Text>
+            <Pressable 
+              style={styles.nextClassButton}
+              onPress={() => router.push("/explore")}
+            >
+              <Text style={styles.nextClassButtonText}>Explore Classes</Text>
+              <Ionicons name="arrow-forward" size={18} color={Colors.background.default} />
+            </Pressable>
+          </View>
+        )}
 
         {/* Quick Stats */}
         <View style={styles.statsContainer}>
@@ -70,32 +225,39 @@ export default function HomeScreen() {
         <View style={styles.section}>
           <View style={styles.sectionHeader}>
             <Text style={styles.sectionTitle}>Today&apos;s Classes</Text>
-            <Pressable>
+            <Pressable onPress={() => router.push("/classes")}>
               <Text style={styles.seeAllText}>See All</Text>
             </Pressable>
           </View>
 
-          {upcomingClasses.map((cls) => (
-            <View
-              key={cls.id}
-              style={[styles.classCard, cls.isNext && styles.classCardActive]}
-            >
-              <View style={styles.classTime}>
-                <Text style={[styles.classTimeText, cls.isNext && styles.classTimeTextActive]}>
-                  {cls.time}
-                </Text>
-              </View>
-              <View style={styles.classInfo}>
-                <Text style={styles.className}>{cls.name}</Text>
-                <Text style={styles.classInstructor}>with {cls.instructor}</Text>
-              </View>
-              {cls.isNext && (
-                <View style={styles.nextBadge}>
-                  <Text style={styles.nextBadgeText}>Next</Text>
-                </View>
-              )}
+          {upcomingClasses.length === 0 ? (
+            <View style={styles.emptyState}>
+              <Ionicons name="calendar-outline" size={40} color={Colors.text.muted} />
+              <Text style={styles.emptyStateText}>No classes scheduled for today</Text>
             </View>
-          ))}
+          ) : (
+            upcomingClasses.map((cls) => (
+              <View
+                key={cls.id}
+                style={[styles.classCard, cls.isNext && styles.classCardActive]}
+              >
+                <View style={styles.classTime}>
+                  <Text style={[styles.classTimeText, cls.isNext && styles.classTimeTextActive]}>
+                    {cls.time}
+                  </Text>
+                </View>
+                <View style={styles.classInfo}>
+                  <Text style={styles.className}>{cls.name}</Text>
+                  <Text style={styles.classInstructor}>with {cls.instructor}</Text>
+                </View>
+                {cls.isNext && (
+                  <View style={styles.nextBadge}>
+                    <Text style={styles.nextBadgeText}>Next</Text>
+                  </View>
+                )}
+              </View>
+            ))
+          )}
         </View>
 
         {/* Quick Actions */}
@@ -103,10 +265,10 @@ export default function HomeScreen() {
           <Text style={styles.sectionTitle}>Quick Actions</Text>
           <View style={styles.actionsGrid}>
             {[
-              { icon: "videocam", label: "Practice Videos", color: Colors.primary[400] },
+              { icon: "compass-outline", label: "Explore Classes", color: Colors.primary[400] },
               { icon: "calendar-outline", label: "Schedule", color: Colors.status.info },
               { icon: "card-outline", label: "Pay Fees", color: Colors.status.warning },
-              { icon: "chatbubble-outline", label: "Contact", color: Colors.accent.gold },
+              { icon: "help-circle-outline", label: "Support", color: Colors.accent.gold },
             ].map((action, index) => (
               <Pressable key={index} style={styles.actionCard}>
                 <View style={[styles.actionIcon, { backgroundColor: `${action.color}15` }]}>
@@ -118,19 +280,21 @@ export default function HomeScreen() {
           </View>
         </View>
 
-        {/* Payment Reminder */}
-        <View style={styles.paymentCard}>
-          <View style={styles.paymentIcon}>
-            <Ionicons name="alert-circle" size={24} color={Colors.status.warning} />
+        {/* Payment Reminder - Only show if there's a due payment */}
+        {duePayment > 0 && (
+          <View style={styles.paymentCard}>
+            <View style={styles.paymentIcon}>
+              <Ionicons name="alert-circle" size={24} color={Colors.status.warning} />
+            </View>
+            <View style={styles.paymentInfo}>
+              <Text style={styles.paymentTitle}>Payment Due</Text>
+              <Text style={styles.paymentSubtitle}>₹{duePayment.toLocaleString()} due</Text>
+            </View>
+            <Pressable style={styles.payButton} onPress={() => router.push("/(tabs)/payments")}>
+              <Text style={styles.payButtonText}>Pay Now</Text>
+            </Pressable>
           </View>
-          <View style={styles.paymentInfo}>
-            <Text style={styles.paymentTitle}>Payment Due</Text>
-            <Text style={styles.paymentSubtitle}>₹2,000 due by Jan 10</Text>
-          </View>
-          <Pressable style={styles.payButton}>
-            <Text style={styles.payButtonText}>Pay Now</Text>
-          </Pressable>
-        </View>
+        )}
       </ScrollView>
     </SafeAreaView>
   );
@@ -143,7 +307,7 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     padding: 20,
-    paddingBottom: 40,
+    paddingBottom: 100,
   },
   header: {
     flexDirection: "row",
@@ -176,6 +340,57 @@ const styles = StyleSheet.create({
     height: 8,
     borderRadius: 4,
     backgroundColor: Colors.primary[400],
+  },
+  notificationsDropdown: {
+    backgroundColor: Colors.background.card,
+    borderRadius: 16,
+    marginBottom: 16,
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.1)",
+    overflow: "hidden",
+  },
+  notificationsHeader: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    padding: 16,
+    borderBottomWidth: 1,
+    borderBottomColor: "rgba(255,255,255,0.1)",
+  },
+  notificationsTitle: {
+    fontSize: 16,
+    fontWeight: "600",
+    color: Colors.text.primary,
+  },
+  notificationItem: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    padding: 16,
+    borderBottomWidth: 1,
+    borderBottomColor: "rgba(255,255,255,0.05)",
+  },
+  notificationUnread: {
+    backgroundColor: "rgba(80,200,120,0.1)",
+  },
+  notificationDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: Colors.primary[400],
+    marginRight: 12,
+    marginTop: 6,
+  },
+  notificationContent: {
+    flex: 1,
+  },
+  notificationMessage: {
+    fontSize: 14,
+    color: Colors.text.primary,
+    marginBottom: 4,
+  },
+  notificationTime: {
+    fontSize: 12,
+    color: Colors.text.secondary,
   },
   nextClassCard: {
     backgroundColor: Colors.primary[400],
@@ -395,6 +610,17 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: "600",
     color: Colors.background.default,
+  },
+  emptyState: {
+    padding: 30,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  emptyStateText: {
+    fontSize: 14,
+    color: Colors.text.muted,
+    marginTop: 12,
+    textAlign: "center",
   },
 });
 

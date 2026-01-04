@@ -124,7 +124,7 @@ export default function SpecialServicesPage() {
             >
               <div className="relative h-[400px] md:h-[500px] rounded-2xl overflow-hidden">
                 <Image
-                  src="https://images.unsplash.com/photo-1583939003579-730e3918a45a?q=80&w=1200&auto=format&fit=crop"
+                  src="/images/services/wedding.jpg"
                   alt="Wedding choreography"
                   fill
                   className="object-cover"
@@ -153,7 +153,7 @@ export default function SpecialServicesPage() {
             >
               <div className="relative h-[400px] md:h-[500px] rounded-2xl overflow-hidden">
                 <Image
-                  src="https://images.unsplash.com/photo-1594737626072-90dc274bc2bd?q=80&w=1200&auto=format&fit=crop"
+                  src="/images/services/studio.jpg"
                   alt="Dance studio space"
                   fill
                   className="object-cover"
