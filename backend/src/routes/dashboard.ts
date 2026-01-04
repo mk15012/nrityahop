@@ -246,6 +246,16 @@ router.get("/instructor", authorize("INSTRUCTOR"), async (req: Request, res: Res
   try {
     const instructor = await prisma.instructor.findUnique({
       where: { userId: req.user!.id },
+      include: {
+        user: {
+          select: {
+            firstName: true,
+            lastName: true,
+            email: true,
+            phone: true,
+          },
+        },
+      },
     });
 
     if (!instructor) {
@@ -296,9 +306,11 @@ router.get("/instructor", authorize("INSTRUCTOR"), async (req: Request, res: Res
     ]);
 
     res.json({
+      instructor,
       batches,
       todayClasses,
       totalStudents,
+      totalBatches: batches.length,
     });
   } catch (error) {
     console.error("Get instructor dashboard error:", error);
