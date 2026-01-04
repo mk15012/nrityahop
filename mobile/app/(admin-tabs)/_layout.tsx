@@ -63,12 +63,30 @@ export default function AdminTabLayout() {
           }}
         />
         <Tabs.Screen
+          name="more"
+          options={{
+            title: "More",
+            tabBarIcon: ({ color, size }) => (
+              <Ionicons name="menu" size={size} color={color} />
+            ),
+          }}
+        />
+        <Tabs.Screen
+          name="studios"
+          options={{
+            href: null, // Hide from tab bar, accessible via navigation
+          }}
+        />
+        <Tabs.Screen
+          name="reports"
+          options={{
+            href: null, // Hide from tab bar, accessible via navigation
+          }}
+        />
+        <Tabs.Screen
           name="profile"
           options={{
-            title: "Profile",
-            tabBarIcon: ({ color, size }) => (
-              <Ionicons name="person" size={size} color={color} />
-            ),
+            href: null, // Hide from tab bar, accessible via "More" menu
           }}
         />
       </Tabs>
