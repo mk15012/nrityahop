@@ -51,7 +51,19 @@ export default function ReportsScreen() {
 
       if (response.ok) {
         const result = await response.json();
-        setData(result);
+        // Safely merge with defaults to prevent undefined errors
+        setData({
+          totalStudents: result.totalStudents || 0,
+          activeStudents: result.activeStudents || 0,
+          totalInstructors: result.totalInstructors || 0,
+          totalClasses: result.totalClasses || 0,
+          totalBatches: result.totalBatches || 0,
+          totalRevenue: result.totalRevenue || 0,
+          avgAttendance: result.avgAttendance || 0,
+          classesThisMonth: result.classesThisMonth || 0,
+          enrollmentTrend: result.enrollmentTrend || [],
+          topClasses: result.topClasses || [],
+        });
       }
     } catch (error) {
       console.error("Error fetching report data:", error);
@@ -146,7 +158,7 @@ export default function ReportsScreen() {
         </View>
 
         {/* Top Classes */}
-        {data.topClasses.length > 0 && (
+        {data.topClasses && data.topClasses.length > 0 && (
           <View style={styles.section}>
             <Text style={styles.sectionTitle}>Top Classes by Enrollment</Text>
             <View style={styles.topClassesCard}>

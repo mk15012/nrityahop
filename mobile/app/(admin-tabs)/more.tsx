@@ -60,6 +60,28 @@ export default function MoreScreen() {
     { id: "profile", title: "My Profile", subtitle: "Account settings", icon: "person", color: "#3B82F6", route: "/(admin-tabs)/profile" },
   ];
 
+  const showAlert = (title: string, message: string) => {
+    if (Platform.OS === "web") {
+      alert(`${title}\n\n${message}`);
+    } else {
+      Alert.alert(title, message);
+    }
+  };
+
+  const handleSettingsPress = (id: string) => {
+    switch (id) {
+      case "notifications":
+        showAlert("Notifications", "Notification settings will be available in a future update.");
+        break;
+      case "settings":
+        showAlert("App Settings", "App settings include:\n\n• Theme: Dark (default)\n• Language: English\n• Version: 1.0.0\n\nMore settings coming soon!");
+        break;
+      case "help":
+        showAlert("Help & Support", "For support, please contact:\n\n📧 info@nrityahop.com\n📞 +91 79775 80785\n\nOr visit our website at nrityahop.com");
+        break;
+    }
+  };
+
   const settingsItems = [
     { id: "notifications", title: "Notifications", icon: "notifications-outline", color: "#A855F7" },
     { id: "settings", title: "App Settings", icon: "settings-outline", color: "#6366F1" },
@@ -118,6 +140,7 @@ export default function MoreScreen() {
               <Pressable 
                 key={item.id} 
                 style={[styles.menuItem, index < settingsItems.length - 1 && styles.menuItemBorder]}
+                onPress={() => handleSettingsPress(item.id)}
               >
                 <View style={[styles.menuIcon, { backgroundColor: `${item.color}20` }]}>
                   <Ionicons name={item.icon as any} size={22} color={item.color} />
