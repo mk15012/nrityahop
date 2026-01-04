@@ -1,9 +1,10 @@
-import { View, Text, StyleSheet, Pressable, SafeAreaView, StatusBar, Platform, Image, ActivityIndicator } from "react-native";
+import { View, Text, StyleSheet, Pressable, SafeAreaView, StatusBar, Image, ActivityIndicator } from "react-native";
 import { useRouter } from "expo-router";
+import { useFocusEffect } from "expo-router";
 import { LinearGradient } from "expo-linear-gradient";
 import { Ionicons } from "@expo/vector-icons";
 import { Colors } from "@/constants/Colors";
-import { useEffect, useState } from "react";
+import { useState, useCallback } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
 // Import logo
@@ -13,36 +14,54 @@ export default function WelcomeScreen() {
   const router = useRouter();
   const [isLoading, setIsLoading] = useState(true);
 
-  // Check if user is already logged in
-  useEffect(() => {
-    const checkAuth = async () => {
-      try {
-        const token = await AsyncStorage.getItem("token");
-        const user = await AsyncStorage.getItem("user");
+  // Check if user is already logged in - runs every time screen is focused
+  useFocusEffect(
+    useCallback(() => {
+      let isMounted = true;
+      
+      const checkAuth = async () => {
+        // Small delay to ensure storage operations from logout are complete
+        await new Promise(resolve => setTimeout(resolve, 100));
         
-        if (token && user) {
-          // User is logged in, redirect based on role
-          const userData = JSON.parse(user);
-          const userRole = userData?.role;
+        if (!isMounted) return;
+        
+        try {
+          const token = await AsyncStorage.getItem("token");
+          const user = await AsyncStorage.getItem("user");
           
-          if (userRole === "ADMIN") {
-            router.replace("/(admin-tabs)");
-          } else if (userRole === "INSTRUCTOR") {
-            router.replace("/(instructor-tabs)");
+          console.log("Auth check - token exists:", !!token, "user exists:", !!user);
+          
+          if (token && user) {
+            // User is logged in, redirect based on role
+            const userData = JSON.parse(user);
+            const userRole = userData?.role;
+            console.log("User role:", userRole);
+            
+            if (userRole === "ADMIN") {
+              router.replace("/(admin-tabs)");
+            } else if (userRole === "INSTRUCTOR") {
+              router.replace("/(instructor-tabs)");
+            } else {
+              router.replace("/(tabs)");
+            }
           } else {
-            router.replace("/(tabs)");
+            console.log("No auth data, showing welcome screen");
+            if (isMounted) setIsLoading(false);
           }
-        } else {
-          setIsLoading(false);
+        } catch (error) {
+          console.error("Error checking auth:", error);
+          if (isMounted) setIsLoading(false);
         }
-      } catch (error) {
-        console.error("Error checking auth:", error);
-        setIsLoading(false);
-      }
-    };
+      };
 
-    checkAuth();
-  }, []);
+      setIsLoading(true);
+      checkAuth();
+      
+      return () => {
+        isMounted = false;
+      };
+    }, [])
+  );
 
   // Show loading while checking auth
   if (isLoading) {
@@ -118,6 +137,18 @@ export default function WelcomeScreen() {
           >
             <Text style={styles.primaryButtonText}>Get Started</Text>
             <Ionicons name="arrow-forward" size={20} color={Colors.background.default} />
+          </Pressable>
+          
+          {/* Debug: Clear storage button */}
+          <Pressable
+            style={styles.clearButton}
+            onPress={async () => {
+              await AsyncStorage.clear();
+              console.log("Storage cleared!");
+              alert("Storage cleared! Please login again.");
+            }}
+          >
+            <Text style={styles.clearButtonText}>Clear Cached Data</Text>
           </Pressable>
         </View>
       </View>
@@ -246,6 +277,15 @@ const styles = StyleSheet.create({
     color: Colors.background.default,
     fontSize: 16,
     fontWeight: "600",
+  },
+  clearButton: {
+    paddingVertical: 12,
+    alignItems: "center",
+  },
+  clearButtonText: {
+    color: Colors.text.muted,
+    fontSize: 14,
+    textDecorationLine: "underline",
   },
 });
 

@@ -1,4 +1,4 @@
-import { View, Text, StyleSheet, ScrollView, Pressable, SafeAreaView, ActivityIndicator, Alert } from "react-native";
+import { View, Text, StyleSheet, ScrollView, Pressable, SafeAreaView, ActivityIndicator, Alert, Platform } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useState, useCallback } from "react";
 import { useFocusEffect, useRouter } from "expo-router";
@@ -62,18 +62,32 @@ export default function AdminProfileScreen() {
     }, [])
   );
 
+  const performLogout = async () => {
+    try {
+      await AsyncStorage.clear();
+      console.log("Logout: Storage cleared");
+      if (Platform.OS === "web") {
+        window.location.replace("/");
+      } else {
+        router.replace("/");
+      }
+    } catch (error) {
+      console.error("Logout error:", error);
+      router.replace("/");
+    }
+  };
+
   const handleLogout = async () => {
-    Alert.alert("Logout", "Are you sure you want to logout?", [
-      { text: "Cancel", style: "cancel" },
-      {
-        text: "Logout",
-        style: "destructive",
-        onPress: async () => {
-          await AsyncStorage.multiRemove(["token", "user"]);
-          router.replace("/");
-        },
-      },
-    ]);
+    if (Platform.OS === "web") {
+      if (window.confirm("Are you sure you want to logout?")) {
+        await performLogout();
+      }
+    } else {
+      Alert.alert("Logout", "Are you sure you want to logout?", [
+        { text: "Cancel", style: "cancel" },
+        { text: "Logout", style: "destructive", onPress: performLogout },
+      ]);
+    }
   };
 
   if (loading) {

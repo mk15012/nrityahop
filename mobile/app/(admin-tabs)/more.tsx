@@ -1,4 +1,4 @@
-import { View, Text, StyleSheet, ScrollView, Pressable, SafeAreaView, Alert } from "react-native";
+import { View, Text, StyleSheet, ScrollView, Pressable, SafeAreaView, Alert, Platform } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useState, useCallback } from "react";
 import { useFocusEffect, useRouter } from "expo-router";
@@ -21,18 +21,37 @@ export default function MoreScreen() {
     }, [])
   );
 
+  const performLogout = async () => {
+    try {
+      await AsyncStorage.clear();
+      console.log("Logout: Storage cleared");
+      if (Platform.OS === "web") {
+        window.location.replace("/");
+      } else {
+        router.replace("/");
+      }
+    } catch (error) {
+      console.error("Logout error:", error);
+      router.replace("/");
+    }
+  };
+
   const handleLogout = async () => {
-    Alert.alert("Logout", "Are you sure you want to logout?", [
-      { text: "Cancel", style: "cancel" },
-      {
-        text: "Logout",
-        style: "destructive",
-        onPress: async () => {
-          await AsyncStorage.multiRemove(["token", "user"]);
-          router.replace("/");
+    // Alert.alert doesn't work on web, use confirm instead
+    if (Platform.OS === "web") {
+      if (window.confirm("Are you sure you want to logout?")) {
+        await performLogout();
+      }
+    } else {
+      Alert.alert("Logout", "Are you sure you want to logout?", [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Logout",
+          style: "destructive",
+          onPress: performLogout,
         },
-      },
-    ]);
+      ]);
+    }
   };
 
   const menuItems = [
