@@ -60,8 +60,15 @@ export default function LoginScreen() {
       await AsyncStorage.setItem("token", data.token);
       await AsyncStorage.setItem("user", JSON.stringify(data.user));
 
-      // Navigate to main app
-      router.replace("/(tabs)");
+      // Navigate based on user role
+      const userRole = data.user?.role;
+      if (userRole === "ADMIN") {
+        router.replace("/(admin-tabs)");
+      } else if (userRole === "INSTRUCTOR") {
+        router.replace("/(instructor-tabs)");
+      } else {
+        router.replace("/(tabs)");
+      }
     } catch (err: any) {
       setError(err.message || "Login failed. Please try again.");
       Alert.alert("Login Error", err.message || "Login failed");

@@ -21,8 +21,17 @@ export default function WelcomeScreen() {
         const user = await AsyncStorage.getItem("user");
         
         if (token && user) {
-          // User is logged in, redirect to home
-          router.replace("/(tabs)");
+          // User is logged in, redirect based on role
+          const userData = JSON.parse(user);
+          const userRole = userData?.role;
+          
+          if (userRole === "ADMIN") {
+            router.replace("/(admin-tabs)");
+          } else if (userRole === "INSTRUCTOR") {
+            router.replace("/(instructor-tabs)");
+          } else {
+            router.replace("/(tabs)");
+          }
         } else {
           setIsLoading(false);
         }

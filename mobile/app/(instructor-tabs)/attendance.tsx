@@ -109,7 +109,7 @@ export default function AttendanceScreen() {
       const token = await AsyncStorage.getItem("token");
       const today = new Date().toISOString().split("T")[0];
 
-      const response = await fetch(`${API_URL}/attendance/batch`, {
+      const response = await fetch(`${API_URL}/attendance/mark`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -118,7 +118,7 @@ export default function AttendanceScreen() {
         body: JSON.stringify({
           batchId: selectedBatch.id,
           date: today,
-          records: Object.entries(attendance).map(([studentId, status]) => ({
+          attendance: Object.entries(attendance).map(([studentId, status]) => ({
             studentId: parseInt(studentId),
             status,
           })),

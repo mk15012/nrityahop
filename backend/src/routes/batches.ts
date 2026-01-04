@@ -126,6 +126,44 @@ router.get("/:id/enrollments", authenticate, async (req: Request, res: Response)
 });
 
 // ============================================
+// GET BATCH STUDENTS (for mobile app)
+// ============================================
+
+router.get("/:id/students", authenticate, async (req: Request, res: Response) => {
+  try {
+    const id = parseInt(req.params.id);
+
+    const enrollments = await prisma.enrollment.findMany({
+      where: {
+        batchId: id,
+        status: "ACTIVE",
+      },
+      include: {
+        student: {
+          include: {
+            user: {
+              select: { firstName: true, lastName: true, email: true, phone: true },
+            },
+          },
+        },
+      },
+      orderBy: { createdAt: "desc" },
+    });
+
+    // Format for mobile app
+    const students = enrollments.map((e) => ({
+      id: e.student.id,
+      user: e.student.user,
+    }));
+
+    res.json({ students });
+  } catch (error) {
+    console.error("Get batch students error:", error);
+    res.status(500).json({ error: "Failed to get students" });
+  }
+});
+
+// ============================================
 // CREATE BATCH (Admin only)
 // ============================================
 
