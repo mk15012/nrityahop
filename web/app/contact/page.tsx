@@ -1,12 +1,12 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import { motion } from "framer-motion";
 import { Phone, Mail, MapPin, Clock, MessageCircle, Send } from "lucide-react";
 import { showSuccess, showErrorToast } from "@/lib/alerts";
 
-export default function ContactPage() {
+function ContactContent() {
   const searchParams = useSearchParams();
   const classFromUrl = searchParams.get("class");
 
@@ -441,6 +441,14 @@ export default function ContactPage() {
         </div>
       </section>
     </>
+  );
+}
+
+export default function ContactPage() {
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-background" />}>
+      <ContactContent />
+    </Suspense>
   );
 }
 
